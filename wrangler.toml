@@ -8,7 +8,7 @@ compatibility_flags = ["nodejs_compat"]
 directory = "./public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/webhook/*", "/c/*", "/media/*"]
+run_worker_first = true
 
 # Workers AI: text generation (chat + persona writing) and image generation
 [ai]
