@@ -18,7 +18,7 @@ binding = "AI"
 [[d1_databases]]
 binding = "DB"
 database_name = "botforge-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "bf5598e0-9218-4730-a3e8-4a22fa7b7055"
 migrations_dir = "migrations"
 
 # R2: generated images
