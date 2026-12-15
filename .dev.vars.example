@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development. Never commit the real file.
+JWT_SECRET=change-me-to-a-long-random-string
+ENCRYPTION_KEY=change-me-to-32-or-more-random-characters
+GOOGLE_CLIENT_SECRET=from-google-cloud-console

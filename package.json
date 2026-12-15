@@ -1,0 +1,19 @@
+{
+  "name": "botforge-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BotForge AI - create, host and deploy AI chatbots (web + Telegram) on Cloudflare",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "db:migrate:local": "wrangler d1 migrations apply botforge-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply botforge-db --remote"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "typescript": "^5.6.0",
+    "wrangler": "^3.90.0"
+  }
+}
