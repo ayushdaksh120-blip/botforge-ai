@@ -29,8 +29,8 @@ bucket_name = "botforge-media"
 # Non-secret settings. Secrets go in `wrangler secret put` (see README).
 [vars]
 APP_NAME = "BotForge AI"
-DEFAULT_CHAT_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+DEFAULT_CHAT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
-PUBLIC_BASE_URL = "https://botforge-ai.YOUR_SUBDOMAIN.workers.dev"
+PUBLIC_BASE_URL = "https://botforge-ai.ayushdaksh120.workers.dev"
 # From Google Cloud Console (OAuth client ID). Leave empty to hide "Continue with Google".
 GOOGLE_CLIENT_ID = ""
