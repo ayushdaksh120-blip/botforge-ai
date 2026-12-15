@@ -8,40 +8,63 @@ export interface ChatTurn {
   content: string;
 }
 
+const FALLBACK_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+
+function extractText(result: any): string {
+  if (!result) return '';
+  if (typeof result === 'string') return result.trim();
+  if (typeof result.response === 'string') return result.response.trim();
+  const choice = result.choices?.[0]?.message?.content;
+  if (typeof choice === 'string') return choice.trim();
+  return '';
+}
+
 /** Runs a chat completion against a Workers AI text model. */
 export async function generateText(env: Env, model: string, messages: ChatTurn[], maxTokens = 512): Promise<string> {
-  const result = (await env.AI.run(model as any, { messages, max_tokens: maxTokens })) as { response?: string };
-  const text = result?.response?.trim();
+  const chosenModel = !model || model.includes('llama-3.1-8b') ? FALLBACK_MODEL : model;
+  let result: any;
+  try {
+    result = await env.AI.run(chosenModel as any, { messages, max_tokens: maxTokens });
+  } catch {
+    result = await env.AI.run(FALLBACK_MODEL as any, { messages, max_tokens: maxTokens });
+  }
+  const text = extractText(result);
   if (!text) throw new HttpError(502, 'The AI model returned an empty response');
   return text;
 }
 
 /** Drafts a bot system prompt + greeting from a short natural-language brief. */
 export async function draftPersona(env: Env, brief: string): Promise<{ system_prompt: string; greeting: string }> {
-  const raw = await generateText(
-    env,
-    env.DEFAULT_CHAT_MODEL,
-    [
-      {
-        role: 'system',
-        content:
-          'You write configuration for chatbots. Reply with ONLY a JSON object with keys "system_prompt" (a detailed instruction for the bot, 80-200 words) and "greeting" (one short opening message).',
-      },
-      { role: 'user', content: `Bot brief: ${brief}` },
-    ],
-    700,
-  );
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (match) {
-    try {
-      const parsed = JSON.parse(match[0]);
-      if (parsed.system_prompt && parsed.greeting) return parsed;
-    } catch {
-      /* fall through */
+  try {
+    const raw = await generateText(
+      env,
+      env.DEFAULT_CHAT_MODEL || FALLBACK_MODEL,
+      [
+        {
+          role: 'system',
+          content:
+            'You write configuration for chatbots. Reply with ONLY a JSON object with keys "system_prompt" (a detailed instruction for the bot, 80-200 words) and "greeting" (one short opening message).',
+        },
+        { role: 'user', content: `Bot brief: ${brief}` },
+      ],
+      700,
+    );
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (match) {
+      try {
+        const parsed = JSON.parse(match[0]);
+        if (parsed.system_prompt && parsed.greeting) return parsed;
+      } catch {
+        /* fall through */
+      }
     }
+  } catch {
+    /* If AI drafting fails, fall back cleanly so bot creation never breaks */
   }
-  // Fallback: use the raw text as the system prompt.
-  return { system_prompt: brief, greeting: 'Hi! How can I help you today?' };
+  return {
+    system_prompt: `You are a helpful, friendly AI assistant. ${brief}`,
+    greeting: 'Hi! How can I help you today?',
+  };
 }
 
 /** Generates an image with Workers AI and stores it in R2. Returns the R2 key. */
