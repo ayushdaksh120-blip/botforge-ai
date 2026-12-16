@@ -3,152 +3,194 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="BotForge AI: create AI chatbots, generate avatars, and publish them on your website or Telegram." />
-  <meta name="theme-color" content="#ffffff" />
-  <title>BotForge AI</title>
+  <meta name="description" content="BotForge AI: build intelligent AI chatbots, generate custom avatars, and launch on Telegram or any website in minutes." />
+  <meta name="theme-color" content="#6d4aff" />
+  <title>BotForge AI — Build & Launch AI Bots Everywhere</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #ffffff;
-      --bg-soft: #f7f7f8;
+      --bg-soft: #f6f7fb;
       --surface: #ffffff;
       --ink: #0b0d12;
       --ink-2: #3c4252;
       --muted: #6b7280;
-      --line: #e6e8ec;
+      --line: #e5e7eb;
       --brand: #6d4aff;
-      --brand-2: #3b82f6;
-      --brand-ink: #ffffff;
+      --brand-2: #2563eb;
+      --brand-soft: rgba(109, 74, 255, 0.1);
       --danger: #dc2626;
       --ok: #16a34a;
-      --radius: 14px;
-      --radius-sm: 10px;
-      --shadow: 0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.06);
+      --radius: 16px;
+      --radius-sm: 11px;
+      --shadow: 0 1px 3px rgba(16,24,40,.05), 0 12px 32px rgba(16,24,40,.07);
       --font-head: "Plus Jakarta Sans", system-ui, -apple-system, Segoe UI, sans-serif;
       --font-body: "Inter", system-ui, -apple-system, Segoe UI, sans-serif;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #0a0b0f; --bg-soft: #111319; --surface: #14161d; --ink: #f4f5f7; --ink-2: #c3c8d3;
-        --muted: #8b93a4; --line: #242833; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+        --bg: #090a0f; --bg-soft: #10121a; --surface: #151823; --ink: #f4f5f8; --ink-2: #c5cad6;
+        --muted: #8b93a7; --line: #232838; --brand-soft: rgba(109, 74, 255, 0.18);
+        --shadow: 0 1px 3px rgba(0,0,0,.45), 0 12px 32px rgba(0,0,0,.4);
       }
     }
     :root[data-theme="dark"] {
-      --bg: #0a0b0f; --bg-soft: #111319; --surface: #14161d; --ink: #f4f5f7; --ink-2: #c3c8d3;
-      --muted: #8b93a4; --line: #242833; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+      --bg: #090a0f; --bg-soft: #10121a; --surface: #151823; --ink: #f4f5f8; --ink-2: #c5cad6;
+      --muted: #8b93a7; --line: #232838; --brand-soft: rgba(109, 74, 255, 0.18);
+      --shadow: 0 1px 3px rgba(0,0,0,.45), 0 12px 32px rgba(0,0,0,.4);
     }
 
     * { box-sizing: border-box; }
-    html, body { margin: 0; }
+    html, body { margin: 0; scroll-behavior: smooth; }
     body {
       background: var(--bg); color: var(--ink);
       font-family: var(--font-body); font-size: 15px; line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
     h1, h2, h3, .brand, .btn { font-family: var(--font-head); letter-spacing: -0.02em; }
-    h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.04; font-weight: 800; margin: 0; }
-    h2 { font-size: clamp(26px, 3.4vw, 38px); line-height: 1.12; font-weight: 800; margin: 0 0 12px; }
+    h1 { font-size: clamp(36px, 5.6vw, 62px); line-height: 1.05; font-weight: 800; margin: 0; }
+    h2 { font-size: clamp(25px, 3.4vw, 38px); line-height: 1.14; font-weight: 800; margin: 0 0 12px; }
     h3 { font-size: 17px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.01em; }
     p { margin: 0; color: var(--ink-2); }
     a { color: inherit; }
     .muted { color: var(--muted); }
-    .container { width: min(1120px, 100% - 32px); margin: 0 auto; }
+    .container { width: min(1140px, 100% - 32px); margin: 0 auto; }
+    .grad-text {
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
 
     /* Buttons */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid transparent;
+      height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid transparent;
       font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap;
-      transition: transform .15s ease, box-shadow .15s ease, background .15s ease, opacity .15s;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease, opacity .15s;
     }
     .btn:hover { transform: translateY(-1px); }
     .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
     .btn-primary { background: var(--ink); color: var(--bg); }
-    .btn-brand { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; box-shadow: 0 8px 24px rgba(109,74,255,.28); }
-    .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+    .btn-brand { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; box-shadow: 0 8px 24px rgba(109,74,255,.3); }
+    .btn-brand:hover { box-shadow: 0 12px 28px rgba(109,74,255,.42); }
+    .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
+    .btn-ghost:hover { border-color: var(--brand); }
     .btn-danger { background: transparent; color: var(--danger); border-color: var(--line); }
+    .btn-danger:hover { background: rgba(220,38,38,.08); border-color: var(--danger); }
     .btn-sm { height: 36px; padding: 0 14px; font-size: 13px; }
+    .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
     .btn-block { width: 100%; }
 
     /* Header */
     .nav {
-      position: sticky; top: 0; z-index: 20; backdrop-filter: saturate(180%) blur(10px);
-      background: color-mix(in srgb, var(--bg) 85%, transparent); border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 30; backdrop-filter: saturate(180%) blur(14px);
+      background: color-mix(in srgb, var(--bg) 84%, transparent); border-bottom: 1px solid var(--line);
     }
-    .nav-inner { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .nav-inner { height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; text-decoration: none; }
     .logo {
-      width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff;
-      background: linear-gradient(135deg, var(--brand), var(--brand-2)); font-size: 15px;
+      width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: #fff;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2)); font-size: 16px; box-shadow: 0 4px 12px rgba(109,74,255,.3);
     }
-    .nav-links { display: flex; gap: 26px; font-size: 14px; color: var(--ink-2); }
-    .nav-links a { text-decoration: none; }
-    .nav-links a:hover { color: var(--ink); }
-    .nav-actions { display: flex; gap: 10px; align-items: center; }
+    .nav-links { display: flex; gap: 28px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+    .nav-links a { text-decoration: none; transition: color .15s; }
+    .nav-links a:hover { color: var(--brand); }
+    .nav-actions { display: flex; gap: 8px; align-items: center; }
     @media (max-width: 760px) { .nav-links { display: none; } }
 
     /* Hero */
-    .hero { padding: 88px 0 72px; text-align: center; position: relative; overflow: hidden; }
+    .hero { padding: 76px 0 72px; position: relative; overflow: hidden; }
     .hero::before {
-      content: ""; position: absolute; inset: -20% -10% auto; height: 620px; z-index: -1;
-      background: radial-gradient(closest-side, rgba(109,74,255,.18), transparent),
-                  radial-gradient(closest-side at 70% 30%, rgba(59,130,246,.16), transparent);
+      content: ""; position: absolute; inset: -15% -10% auto; height: 640px; z-index: -1;
+      background: radial-gradient(closest-side at 30% 35%, rgba(109,74,255,.16), transparent),
+                  radial-gradient(closest-side at 75% 25%, rgba(37,99,235,.14), transparent);
     }
+    .hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; }
+    @media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; text-align: center; } }
     .pill {
       display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
-      border: 1px solid var(--line); background: var(--surface); font-size: 13px; color: var(--ink-2); margin-bottom: 24px;
+      border: 1px solid var(--line); background: var(--surface); font-size: 13px; color: var(--ink-2); margin-bottom: 22px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.03);
     }
     .pill b { color: var(--brand); }
-    .hero p.lead { font-size: clamp(16px, 2vw, 19px); max-width: 620px; margin: 22px auto 34px; }
-    .hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-    .hero-meta { margin-top: 22px; font-size: 13px; color: var(--muted); }
+    .hero p.lead { font-size: clamp(16px, 1.9vw, 18.5px); max-width: 560px; margin: 20px 0 30px; }
+    @media (max-width: 920px) { .hero p.lead { margin: 20px auto 30px; } }
+    .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+    @media (max-width: 920px) { .hero-cta { justify-content: center; } }
+    .hero-stats { display: flex; gap: 28px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+    @media (max-width: 920px) { .hero-stats { justify-content: center; } }
+    .stat b { display: block; font-family: var(--font-head); font-size: 20px; font-weight: 800; color: var(--ink); }
+    .stat span { font-size: 12.5px; color: var(--muted); }
+
+    /* Hero Mockup Card */
+    .mockup {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+      box-shadow: var(--shadow); overflow: hidden; text-align: left;
+    }
+    .mockup-head {
+      padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-soft);
+    }
+    .mockup-bot { display: flex; align-items: center; gap: 10px; }
+    .mockup-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; min-height: 250px; }
+    .m-msg { padding: 10px 14px; border-radius: 14px; font-size: 13.5px; max-width: 85%; line-height: 1.45; }
+    .m-msg.bot { background: var(--bg-soft); border: 1px solid var(--line); align-self: flex-start; border-bottom-left-radius: 4px; }
+    .m-msg.user { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .mockup-foot { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; background: var(--bg-soft); }
+    .chip-demo {
+      font-size: 12px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink-2); cursor: pointer; font-family: inherit;
+    }
+    .chip-demo:hover { border-color: var(--brand); color: var(--brand); }
 
     /* Sections */
-    section.block { padding: 84px 0; border-top: 1px solid var(--line); }
+    section.block { padding: 80px 0; border-top: 1px solid var(--line); }
     section.block.soft { background: var(--bg-soft); }
-    .eyebrow { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--brand); margin-bottom: 12px; }
-    .section-head { max-width: 640px; margin-bottom: 44px; }
+    .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--brand); margin-bottom: 10px; }
+    .section-head { max-width: 640px; margin-bottom: 42px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
-    @media (max-width: 900px) { .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; } }
-    @media (max-width: 560px) { .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 580px) { .grid-3 { grid-template-columns: 1fr; } }
     .card {
       background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-      padding: 24px; box-shadow: var(--shadow);
+      padding: 24px; box-shadow: var(--shadow); transition: transform .18s ease, border-color .18s ease;
     }
+    .bento .card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); }
     .icon {
-      width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 16px;
-      background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand); font-size: 18px; font-weight: 700;
+      width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 16px;
+      background: var(--brand-soft); color: var(--brand); font-size: 19px; font-weight: 700;
     }
-    .step-num { font-family: var(--font-head); font-weight: 800; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    .step-num {
+      display: inline-block; font-family: var(--font-head); font-weight: 800; font-size: 12px;
+      padding: 3px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); margin-bottom: 12px;
+    }
 
     details.faq { border-bottom: 1px solid var(--line); padding: 20px 0; }
-    details.faq summary { cursor: pointer; font-family: var(--font-head); font-weight: 700; font-size: 17px; list-style: none; display: flex; justify-content: space-between; }
+    details.faq summary { cursor: pointer; font-family: var(--font-head); font-weight: 700; font-size: 17px; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
     details.faq summary::-webkit-details-marker { display: none; }
-    details.faq summary::after { content: "+"; color: var(--muted); font-size: 22px; line-height: 1; }
+    details.faq summary::after { content: "+"; color: var(--brand); font-size: 22px; line-height: 1; }
     details.faq[open] summary::after { content: "–"; }
     details.faq p { margin-top: 12px; max-width: 720px; }
 
     .cta-band {
-      border-radius: 22px; padding: 56px 28px; text-align: center; color: #fff;
+      border-radius: 24px; padding: 56px 28px; text-align: center; color: #fff;
       background: linear-gradient(135deg, #1b1340, #0f1d3d);
-      position: relative; overflow: hidden;
+      position: relative; overflow: hidden; box-shadow: 0 20px 48px rgba(15,29,61,.25);
     }
     .cta-band h2 { color: #fff; }
     .cta-band p { color: #c9cfe0; margin: 0 auto 26px; max-width: 520px; }
     .cta-band .btn-primary { background: #fff; color: #0b0d12; }
 
-    footer { border-top: 1px solid var(--line); padding: 40px 0; font-size: 14px; color: var(--muted); }
+    footer { border-top: 1px solid var(--line); padding: 38px 0; font-size: 14px; color: var(--muted); }
     .foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
     .foot nav { display: flex; gap: 20px; flex-wrap: wrap; }
     .foot a { text-decoration: none; }
     .foot a:hover { color: var(--ink); }
 
     /* Auth */
-    .auth-wrap { min-height: calc(100vh - 64px); display: grid; place-items: center; padding: 48px 16px; background: var(--bg-soft); }
-    .auth-card { width: min(420px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 36px 32px; box-shadow: var(--shadow); }
+    .auth-wrap { min-height: calc(100vh - 66px); display: grid; place-items: center; padding: 48px 16px; background: var(--bg-soft); }
+    .auth-card { width: min(420px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 36px 32px; box-shadow: var(--shadow); }
     .auth-card .brand { justify-content: center; margin-bottom: 18px; }
     .auth-card h1 { font-size: 26px; text-align: center; }
     .auth-card .sub { text-align: center; color: var(--muted); margin: 6px 0 26px; font-size: 14px; }
@@ -177,15 +219,16 @@
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* App shell */
-    .app { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 64px); }
+    .app { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 66px); }
     .side { border-right: 1px solid var(--line); background: var(--bg-soft); padding: 20px 14px; display: flex; flex-direction: column; gap: 12px; }
-    .side-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); padding: 0 8px; }
+    .side-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); padding: 0 8px; display: flex; justify-content: space-between; align-items: center; }
     .bot-item {
       display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 12px; cursor: pointer;
       border: 1px solid transparent; background: transparent; width: 100%; text-align: left; color: var(--ink); font: inherit;
+      transition: background .15s, border-color .15s;
     }
     .bot-item:hover { background: var(--surface); border-color: var(--line); }
-    .bot-item.active { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow); }
+    .bot-item.active { background: var(--surface); border-color: var(--brand); box-shadow: var(--shadow); }
     .avatar {
       width: 38px; height: 38px; border-radius: 11px; flex: 0 0 auto; display: grid; place-items: center;
       background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; font-weight: 700; font-family: var(--font-head); overflow: hidden;
@@ -193,41 +236,55 @@
     .avatar img { width: 100%; height: 100%; object-fit: cover; }
     .bot-item .meta { min-width: 0; }
     .bot-item .meta b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bot-item .meta small { color: var(--muted); font-size: 12px; }
-    .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
-    .main { padding: 36px clamp(16px, 4vw, 48px); overflow-x: hidden; }
-    .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 26px; }
-    .page-head h2 { margin: 0; font-size: 28px; }
-    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 26px; overflow-x: auto; }
-    .tab { background: none; border: 0; padding: 10px 14px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
-    .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brand); }
+    .bot-item .meta small { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 5px; }
+    .dot-live { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); display: inline-block; }
+    .side-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+    .main { padding: 32px clamp(16px, 4vw, 44px); overflow-x: hidden; max-width: 1160px; }
+    .page-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .page-head h2 { margin: 0; font-size: 26px; }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 24px; overflow-x: auto; }
+    .tab { background: none; border: 0; padding: 10px 16px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; transition: color .15s; }
+    .tab:hover { color: var(--ink); }
+    .tab[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
     .panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     @media (max-width: 960px) { .panel-grid { grid-template-columns: 1fr; } }
     .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .chat { height: 380px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: var(--bg-soft); display: flex; flex-direction: column; gap: 10px; }
-    .bubble { max-width: 82%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; word-wrap: break-word; font-size: 14px; }
-    .bubble.user { align-self: flex-end; background: var(--ink); color: var(--bg); border-bottom-right-radius: 4px; }
+
+    /* Template Chips */
+    .tpl-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tpl-chip {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-soft);
+      color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+      transition: all .15s ease;
+    }
+    .tpl-chip:hover, .tpl-chip.active { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+
+    /* Chat */
+    .chat { height: 400px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: var(--bg-soft); display: flex; flex-direction: column; gap: 10px; }
+    .bubble { max-width: 82%; padding: 10px 14px; border-radius: 15px; white-space: pre-wrap; word-wrap: break-word; font-size: 14px; line-height: 1.5; }
+    .bubble.user { align-self: flex-end; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; border-bottom-right-radius: 4px; }
     .bubble.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
-    .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow-x: auto; white-space: pre; color: var(--ink-2); }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 11px; padding: 14px; overflow-x: auto; white-space: pre; color: var(--ink-2); }
     .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--line); color: var(--ink-2); }
-    .badge.ok { color: var(--ok); }
+    .badge.ok { color: var(--ok); background: rgba(22,163,74,.08); border-color: rgba(22,163,74,.25); }
     .badge.ok::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
     .empty { text-align: center; padding: 60px 20px; }
     .empty h3 { font-size: 20px; }
     .empty p { margin: 6px 0 22px; }
-    .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; box-shadow: var(--shadow); z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 600; box-shadow: var(--shadow); z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
     .toast.show { opacity: 1; }
 
     [hidden] { display: none !important; }
     @media (max-width: 860px) {
       .app { grid-template-columns: 1fr; }
-      .side { border-right: 0; border-bottom: 1px solid var(--line); }
-      .side-list { display: flex; gap: 8px; overflow-x: auto; }
-      .side-list .bot-item { width: auto; min-width: 180px; }
+      .side { border-right: 0; border-bottom: 1px solid var(--line); padding: 14px; }
+      .side-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+      .side-list .bot-item { width: auto; min-width: 175px; }
+      .side-foot { display: none; }
     }
     @media (max-width: 480px) {
       .auth-card { padding: 28px 22px; }
-      .hero { padding: 64px 0 56px; }
+      .hero { padding: 52px 0 48px; }
     }
   </style>
 </head>
@@ -242,7 +299,10 @@
         <a href="#how">How it works</a>
         <a href="#faq">FAQ</a>
       </nav>
-      <div class="nav-actions" id="nav-actions"></div>
+      <div class="nav-actions">
+        <button class="btn btn-ghost btn-icon" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">🌓</button>
+        <div id="nav-actions" style="display:flex;gap:8px;align-items:center"></div>
+      </div>
     </div>
   </header>
 
@@ -251,10 +311,33 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
+/* ---------- theme ---------- */
+(function initTheme() {
+  try {
+    const saved = localStorage.getItem('bf_theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch {}
+  document.getElementById('theme-toggle').onclick = () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('bf_theme', next); } catch {}
+  };
+})();
+
 /* ---------- helpers ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = (name) => (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+
+const BOT_TEMPLATES = [
+  { label: '💬 Customer Support', brief: 'Friendly 24/7 customer support assistant. Answer FAQs politely, troubleshoot common issues step-by-step, and ask for order ID or email if escalation is needed.' },
+  { label: '💰 Expense Tracker', brief: 'Smart personal finance and expense tracker bot. Help users log daily expenses by category, summarize monthly spending, and give practical saving tips.' },
+  { label: '📚 Study Tutor', brief: 'Patient, encouraging study tutor for students. Explain difficult topics in simple language with examples, quiz the user, and help prepare for exams.' },
+  { label: '🚀 Sales & Leads', brief: 'High-converting sales assistant. Understand visitor requirements, recommend the right plan or product, handle objections warmly, and collect contact details.' },
+  { label: '💪 Fitness Coach', brief: 'Certified fitness and nutrition coach. Create custom home or gym workout plans, track daily calories/protein, and keep the user motivated.' },
+  { label: '✍️ Content Creator', brief: 'Creative social media and YouTube script assistant. Write viral hooks, video outlines, captions, and SEO titles tailored to the user niche.' }
+];
 
 let token = null;
 try { token = localStorage.getItem('bf_token'); } catch {}
@@ -267,12 +350,17 @@ try {
   if (!session) { session = 'web-' + crypto.randomUUID(); localStorage.setItem('bf_session', session); }
 } catch { session = 'web-' + Math.random().toString(36).slice(2); }
 
+function newSession() {
+  session = 'web-' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+  try { localStorage.setItem('bf_session', session); } catch {}
+}
+
 function toast(text) {
   const t = $('#toast');
   t.textContent = text;
   t.classList.add('show');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove('show'), 2400);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
 async function api(path, options = {}) {
@@ -299,7 +387,7 @@ function setNav() {
   } else {
     actions.innerHTML = `
       <a href="#/login" class="btn btn-ghost btn-sm">Log in</a>
-      <a href="#/signup" class="btn btn-primary btn-sm">Get started</a>`;
+      <a href="#/signup" class="btn btn-brand btn-sm">Get started</a>`;
   }
 }
 
@@ -344,32 +432,59 @@ window.addEventListener('hashchange', route);
 function viewLanding() {
   $('#view').innerHTML = `
     <section class="hero">
-      <div class="container">
-        <span class="pill"><b>New</b> Generate bot personas and avatars with AI</span>
-        <h1>Build AI chatbots.<br/>Launch them everywhere.</h1>
-        <p class="lead">Describe the bot you want and BotForge writes its instructions, generates its avatar, and publishes it to your website or Telegram in minutes.</p>
-        <div class="hero-cta">
-          <a href="#/signup" class="btn btn-brand">Start building free</a>
-          <a href="#how" class="btn btn-ghost">See how it works</a>
+      <div class="container hero-grid">
+        <div>
+          <span class="pill"><b>Powered by Llama 3.3</b> · Instant Telegram & Web Bots</span>
+          <h1>Build AI chatbots.<br/><span class="grad-text">Launch everywhere.</span></h1>
+          <p class="lead">Paste a Telegram token or choose a template—BotForge AI writes the bot's brain, generates its avatar, and takes it live on Cloudflare's global network in seconds.</p>
+          <div class="hero-cta">
+            <a href="${token ? '#/app' : '#/signup'}" class="btn btn-brand">${token ? 'Open Dashboard →' : 'Start building free →'}</a>
+            <a href="#how" class="btn btn-ghost">How it works</a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><b>< 30 sec</b><span>From token to live bot</span></div>
+            <div class="stat"><b>Llama 3.3 70B</b><span>Fast edge intelligence</span></div>
+            <div class="stat"><b>AES-GCM</b><span>Encrypted bot tokens</span></div>
+          </div>
         </div>
-        <p class="hero-meta">No credit card required · Runs on Cloudflare's global network</p>
+
+        <div class="mockup" aria-label="Interactive bot preview">
+          <div class="mockup-head">
+            <div class="mockup-bot">
+              <div class="avatar" style="width:34px;height:34px;font-size:13px">AI</div>
+              <div>
+                <div style="font-weight:700;font-size:14px;line-height:1.2">Store Assistant Bot</div>
+                <small class="muted" style="font-size:11.5px">● Online on Telegram & Web</small>
+              </div>
+            </div>
+            <span class="badge ok">Live</span>
+          </div>
+          <div class="mockup-body" id="demo-chat">
+            <div class="m-msg bot">Hi! 👋 I'm your AI Store Assistant. Ask me about orders, timings, or product recommendations!</div>
+          </div>
+          <div class="mockup-foot">
+            <button type="button" class="chip-demo" data-q="What are your delivery hours?">Delivery hours?</button>
+            <button type="button" class="chip-demo" data-q="Track my order #4821">Track order #4821</button>
+            <button type="button" class="chip-demo" data-q="Connect to Telegram?">Telegram setup?</button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="block soft" id="features">
+    <section class="block soft bento" id="features">
       <div class="container">
         <div class="section-head">
           <div class="eyebrow">Features</div>
-          <h2>Everything a bot needs, in one place.</h2>
-          <p>From the first idea to a live assistant, you never leave the dashboard.</p>
+          <h2>Everything your AI assistant needs.</h2>
+          <p>Zero server setup. Build, test, generate avatars, and connect channels from one fast dashboard.</p>
         </div>
         <div class="grid-3">
-          <article class="card"><div class="icon">✦</div><h3>AI-written personas</h3><p>Describe the job in one sentence. Get a complete system prompt and a friendly opening message.</p></article>
-          <article class="card"><div class="icon">◐</div><h3>Generated avatars</h3><p>Create a unique image for each bot with Workers AI. Stored securely and served from Cloudflare R2.</p></article>
-          <article class="card"><div class="icon">⇄</div><h3>Test before you ship</h3><p>Chat with your bot in the dashboard. Each conversation keeps its context, like a real customer would.</p></article>
-          <article class="card"><div class="icon">⌘</div><h3>Embed anywhere</h3><p>Drop a single script on any website. Public endpoints with open CORS, so it works from any domain.</p></article>
-          <article class="card"><div class="icon">➤</div><h3>Telegram in one step</h3><p>Paste a BotFather token and your bot goes live on Telegram, with a per-bot webhook secret.</p></article>
-          <article class="card"><div class="icon">⛨</div><h3>Secure by default</h3><p>Passwords hashed with PBKDF2, signed tokens, and Telegram tokens encrypted at rest with AES-GCM.</p></article>
+          <article class="card"><div class="icon">✦</div><h3>1-Click Templates & Personas</h3><p>Start with Customer Support, Tutor, Sales, or Expense Tracker templates—or let AI draft custom instructions.</p></article>
+          <article class="card"><div class="icon">◐</div><h3>Custom AI Avatars</h3><p>Generate unique profile artwork with Flux AI and serve it directly from Cloudflare R2 storage.</p></article>
+          <article class="card"><div class="icon">⇄</div><h3>Live Test Sandbox</h3><p>Chat with your bot inside the dashboard with full memory before sharing it with real users.</p></article>
+          <article class="card"><div class="icon">⌘</div><h3>Website Bubble Widget</h3><p>Copy a single floating chat widget snippet for any HTML, WordPress, or React website.</p></article>
+          <article class="card"><div class="icon">➤</div><h3>Instant Telegram Sync</h3><p>Paste a @BotFather token and BotForge automatically configures webhooks and replies 24/7.</p></article>
+          <article class="card"><div class="icon">⛨</div><h3>Bank-Grade Security</h3><p>PBKDF2 password hashing, signed JWT sessions, and AES-GCM encrypted Telegram tokens.</p></article>
         </div>
       </div>
     </section>
@@ -381,9 +496,9 @@ function viewLanding() {
           <h2>From idea to live bot in three steps.</h2>
         </div>
         <div class="grid-3">
-          <article class="card"><div class="step-num">01</div><h3>Describe your bot</h3><p>Tell BotForge what it should do, who it talks to, and how it should sound.</p></article>
-          <article class="card"><div class="step-num">02</div><h3>Refine and test</h3><p>Tweak the instructions, generate an avatar, and try it in the test chat.</p></article>
-          <article class="card"><div class="step-num">03</div><h3>Publish</h3><p>Copy the embed snippet for your website, or connect a Telegram bot token.</p></article>
+          <article class="card"><div class="step-num">STEP 01</div><h3>Pick a template or token</h3><p>Paste your @BotFather token and pick what your bot should do in plain language.</p></article>
+          <article class="card"><div class="step-num">STEP 02</div><h3>Customize & test</h3><p>Fine-tune its instructions, generate an AI avatar, and test responses in real time.</p></article>
+          <article class="card"><div class="step-num">STEP 03</div><h3>Share anywhere</h3><p>Your Telegram bot goes live immediately—or copy the widget snippet onto your site.</p></article>
         </div>
       </div>
     </section>
@@ -394,26 +509,26 @@ function viewLanding() {
           <div class="eyebrow">FAQ</div>
           <h2>Common questions</h2>
         </div>
-        <details class="faq" open><summary>Do I need my own AI API keys?</summary><p>No. Text and image generation run on Cloudflare Workers AI, which is included with your Cloudflare account.</p></details>
-        <details class="faq"><summary>Who can see my bots?</summary><p>Public bots answer anyone who has the link or embed snippet. Turn off "public" to stop a bot from answering outside your dashboard.</p></details>
-        <details class="faq"><summary>Is my Telegram token safe?</summary><p>Yes. It is validated once, encrypted with AES-GCM, and never returned by the API. Revoke it in BotFather at any time.</p></details>
-        <details class="faq"><summary>Can I change a bot after publishing?</summary><p>Yes. Edits apply to new messages immediately. Existing conversations keep their history.</p></details>
+        <details class="faq" open><summary>Do I need my own OpenAI or Gemini API keys?</summary><p>No. All text and image generation runs natively on Cloudflare Workers AI with Llama 3.3 and Flux.</p></details>
+        <details class="faq"><summary>Can I run multiple bots from one account?</summary><p>Yes. Create separate bots for different Telegram channels, businesses, or websites and manage them all in your sidebar.</p></details>
+        <details class="faq"><summary>Is my Telegram token safe?</summary><p>Yes. Tokens are encrypted at rest with AES-GCM and are never exposed back to the browser.</p></details>
+        <details class="faq"><summary>Can I update my bot's behavior anytime?</summary><p>Yes. Any changes you save to the instructions or greeting apply immediately to the next message.</p></details>
       </div>
     </section>
 
     <section class="block">
       <div class="container">
         <div class="cta-band">
-          <h2>Ready to launch your first bot?</h2>
-          <p>Create an account in under a minute and build your first assistant today.</p>
-          <a href="#/signup" class="btn btn-primary">Get started</a>
+          <h2>Ready to launch your first AI bot?</h2>
+          <p>Create your free account and deploy your personal or business assistant in under a minute.</p>
+          <a href="${token ? '#/app' : '#/signup'}" class="btn btn-primary">${token ? 'Go to Dashboard' : 'Create Free Account'}</a>
         </div>
       </div>
     </section>
 
     <footer>
       <div class="container foot">
-        <div>© ${new Date().getFullYear()} BotForge AI. All rights reserved.</div>
+        <div>© ${new Date().getFullYear()} BotForge AI · Built on Cloudflare Workers</div>
         <nav aria-label="Footer">
           <a href="#features">Features</a>
           <a href="#how">How it works</a>
@@ -422,6 +537,20 @@ function viewLanding() {
         </nav>
       </div>
     </footer>`;
+
+  const demoReplies = {
+    'What are your delivery hours?': 'We deliver 7 days a week from 9:00 AM to 11:00 PM! Express 30-minute delivery is available within city limits.',
+    'Track my order #4821': 'Order #4821 is packed and out for delivery with our courier partner. Expected arrival: today by 6:30 PM.',
+    'Connect to Telegram?': 'Just create a bot via @BotFather, paste the token into BotForge AI, and I go live on Telegram automatically!'
+  };
+  document.querySelectorAll('.chip-demo').forEach((btn) => {
+    btn.onclick = () => {
+      const box = $('#demo-chat');
+      const q = btn.dataset.q;
+      box.innerHTML += `<div class="m-msg user">${esc(q)}</div><div class="m-msg bot">${esc(demoReplies[q] || 'Happy to help!')}</div>`;
+      box.scrollTop = box.scrollHeight;
+    };
+  });
 }
 
 function hashParams() {
@@ -429,10 +558,9 @@ function hashParams() {
   return new URLSearchParams(i >= 0 ? location.hash.slice(i + 1) : '');
 }
 
-/* Google redirects here with the session token in the URL fragment. */
 async function viewOauthDone() {
   const t = hashParams().get('token');
-  history.replaceState(null, '', '#/app'); // remove the token from the address bar right away
+  history.replaceState(null, '', '#/app');
   if (!t) { location.hash = '#/login'; return; }
   token = t;
   try {
@@ -462,9 +590,7 @@ async function loadGoogleButton() {
         Continue with Google
       </a>`;
     form.after(wrap);
-  } catch {
-    /* Google sign-in is optional */
-  }
+  } catch {}
 }
 
 /* ---------- auth ---------- */
@@ -517,7 +643,6 @@ function viewAuth(mode) {
     const show = pass.type === 'password';
     pass.type = show ? 'text' : 'password';
     e.currentTarget.textContent = show ? 'Hide' : 'Show';
-    e.currentTarget.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   };
 
   $('#a-email').focus();
@@ -555,7 +680,7 @@ function viewAuth(mode) {
 
 /* ---------- dashboard ---------- */
 async function viewDashboard(botId) {
-  $('#view').innerHTML = `<div class="app"><aside class="side"><div class="side-title">Your bots</div><div class="side-list" id="side-list"></div></aside><section class="main" id="main"><p class="muted">Loading…</p></section></div>`;
+  $('#view').innerHTML = `<div class="app"><aside class="side"><div class="side-title"><span>Your bots</span><span id="bot-count"></span></div><div class="side-list" id="side-list"></div></aside><section class="main" id="main"><p class="muted">Loading workspace…</p></section></div>`;
   try {
     const data = await api('/api/bots');
     bots = data.bots;
@@ -588,7 +713,7 @@ async function viewDashboard(botId) {
 }
 
 function botAvatar(b, size) {
-  const style = size ? `style="width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.3)}px"` : '';
+  const style = size ? `style="width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.28)}px;font-size:${Math.round(size * 0.36)}px"` : '';
   if (b.avatar_key) return `<div class="avatar" ${style}><img src="/media/${esc(encodeURI(b.avatar_key))}" alt="" /></div>`;
   return `<div class="avatar" ${style}>${esc(initials(b.name))}</div>`;
 }
@@ -596,13 +721,15 @@ function botAvatar(b, size) {
 function renderSidebar(activeId) {
   const list = $('#side-list');
   const side = list.parentElement;
-  const newBtn = `<a href="#/app/new" class="btn btn-ghost btn-sm btn-block" style="margin-bottom:6px">+ New bot</a>`;
+  const count = $('#bot-count');
+  if (count) count.textContent = bots.length ? String(bots.length) : '';
+  const newBtn = `<a href="#/app/new" class="btn btn-brand btn-sm btn-block" style="margin-bottom:4px">+ Create New Bot</a>`;
   const items = bots.map((b) => `
     <a class="bot-item ${b.id === activeId ? 'active' : ''}" href="#/app/bot/${esc(b.id)}" style="text-decoration:none">
       ${botAvatar(b)}
-      <span class="meta"><b>${esc(b.name)}</b><small>${b.telegram_connected ? 'Telegram · ' : ''}${esc(b.is_public ? 'Public' : 'Private')}</small></span>
+      <span class="meta"><b>${esc(b.name)}</b><small>${b.telegram_connected ? '<span class="dot-live"></span>Telegram · ' : ''}${esc(b.is_public ? 'Public' : 'Private')}</small></span>
     </a>`).join('');
-  list.innerHTML = items || '<p class="muted" style="padding:8px">No bots yet.</p>';
+  list.innerHTML = items || '<p class="muted" style="padding:8px;font-size:13px">No bots created yet.</p>';
   if (!side.querySelector('.new-bot-link')) {
     const wrap = document.createElement('div');
     wrap.className = 'new-bot-link';
@@ -617,23 +744,39 @@ function renderSidebar(activeId) {
 }
 
 function renderNewBot() {
+  const chips = BOT_TEMPLATES.map((t, idx) => `<button type="button" class="tpl-chip" data-idx="${idx}">${esc(t.label)}</button>`).join('');
   $('#main').innerHTML = `
     <div class="page-head"><div>
-      <div class="eyebrow">New bot</div>
-      <h2>Create a bot with just its token</h2>
-      <p class="muted" style="margin-top:6px">Paste the token from @BotFather. BotForge reads the bot's name, writes its personality, and takes it live on Telegram.</p>
+      <div class="eyebrow">Quick Launch</div>
+      <h2>Create & go live on Telegram</h2>
+      <p class="muted" style="margin-top:6px">Paste your @BotFather token and pick a quick template—AI builds the bot's brain automatically.</p>
     </div></div>
-    <div class="card" style="max-width:720px">
+    <div class="card" style="max-width:740px">
       <form id="new-form">
-        <div class="field"><label for="n-token">Telegram bot token</label>
+        <div class="field">
+          <label for="n-token">1. Telegram Bot Token</label>
           <input id="n-token" type="password" autocomplete="off" spellcheck="false" placeholder="123456789:AAH..." required />
-          <div class="hint">Create one in Telegram: message @BotFather, send /newbot, then copy the token. It is stored encrypted.</div></div>
-        <div class="field"><label for="n-brief">What should it do? <span class="muted">(optional)</span></label>
-          <textarea id="n-brief" rows="3" maxlength="1000" placeholder="e.g. A pizza shop assistant that takes orders and answers questions about hours. Leave blank and AI will choose a sensible role."></textarea></div>
+          <div class="hint">Open Telegram → message <b>@BotFather</b> → send <code>/newbot</code> → paste the API token here.</div>
+        </div>
+
+        <div class="field">
+          <label>2. Pick a Quick Template <span class="muted">(optional)</span></label>
+          <div class="tpl-grid" id="tpl-grid">${chips}</div>
+          <textarea id="n-brief" rows="4" maxlength="1000" placeholder="Or describe your bot in your own words: e.g. A polite clinic receptionist that shares timings, doctor fees, and books appointments."></textarea>
+        </div>
+
         <div class="msg-error" id="n-error" role="alert"></div>
-        <button class="btn btn-brand" id="n-submit" type="submit">Create and go live</button>
+        <button class="btn btn-brand" id="n-submit" type="submit">Create & Go Live →</button>
       </form>
     </div>`;
+
+  document.querySelectorAll('.tpl-chip').forEach((chip) => {
+    chip.onclick = () => {
+      document.querySelectorAll('.tpl-chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      $('#n-brief').value = BOT_TEMPLATES[Number(chip.dataset.idx)].brief;
+    };
+  });
 
   $('#new-form').onsubmit = async (e) => {
     e.preventDefault();
@@ -643,7 +786,7 @@ function renderNewBot() {
     if (!tokenValue) return (err.textContent = 'Paste your Telegram bot token.');
     const btn = $('#n-submit');
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span> Building your bot…';
+    btn.innerHTML = '<span class="spinner"></span> Building & connecting bot…';
     try {
       const data = await api('/api/bots/quick', {
         method: 'POST',
@@ -651,74 +794,90 @@ function renderNewBot() {
       });
       $('#n-token').value = '';
       bots.unshift(data.bot);
-      toast('Your bot is live on Telegram');
+      toast('Your bot is live on Telegram!');
       location.hash = '#/app/bot/' + data.bot.id;
     } catch (ex) {
       err.textContent = ex.message;
       btn.disabled = false;
-      btn.textContent = 'Create and go live';
+      btn.textContent = 'Create & Go Live →';
     }
   };
 }
 
 function renderBot(bot) {
+  const widgetCode = `<!-- BotForge AI Floating Chat Widget -->\n<script>\n(function(){\n  const BOT_ID = "${bot.id}";\n  const API = "${location.origin}/c/" + BOT_ID + "/message";\n  const sid = localStorage.getItem("bf_w_" + BOT_ID) || ("w-" + Math.random().toString(36).slice(2));\n  localStorage.setItem("bf_w_" + BOT_ID, sid);\n  const btn = Object.assign(document.createElement("button"), { textContent: "💬 Chat with ${bot.name.replace(/"/g, '')}" });\n  Object.assign(btn.style, { position:"fixed", bottom:"20px", right:"20px", zIndex:9999, padding:"12px 18px", borderRadius:"999px", border:"none", background:"#6d4aff", color:"#fff", fontWeight:"700", cursor:"pointer", boxShadow:"0 8px 24px rgba(0,0,0,.2)" });\n  const box = document.createElement("div");\n  Object.assign(box.style, { display:"none", position:"fixed", bottom:"74px", right:"20px", width:"330px", maxWidth:"90vw", height:"420px", background:"#fff", border:"1px solid #e5e7eb", borderRadius:"16px", boxShadow:"0 16px 40px rgba(0,0,0,.18)", zIndex:9999, flexDirection:"column", overflow:"hidden", fontFamily:"sans-serif" });\n  box.innerHTML = '<div style="padding:12px 14px;background:#6d4aff;color:#fff;font-weight:700">${bot.name.replace(/</g, '')}</div><div id="bf-log" style="flex:1;padding:12px;overflow-y:auto;font-size:14px"></div><form id="bf-f" style="display:flex;border-top:1px solid #eee"><input id="bf-i" placeholder="Type a message..." style="flex:1;border:0;padding:10px;outline:none"/><button style="border:0;background:#6d4aff;color:#fff;padding:0 14px;cursor:pointer">Send</button></form>';\n  btn.onclick = () => box.style.display = box.style.display === "none" ? "flex" : "none";\n  document.body.append(btn, box);\n  const log = box.querySelector("#bf-log");\n  const add = (t, me) => { const d = document.createElement("div"); d.textContent = t; Object.assign(d.style, { margin:"6px 0", padding:"8px 11px", borderRadius:"12px", background: me ? "#6d4aff" : "#f3f4f6", color: me ? "#fff" : "#111", alignSelf: me ? "flex-end" : "flex-start" }); log.appendChild(d); log.scrollTop = log.scrollHeight; };\n  add(${JSON.stringify(bot.greeting || 'Hi! How can I help?')}, false);\n  box.querySelector("#bf-f").onsubmit = async (e) => { e.preventDefault(); const inp = box.querySelector("#bf-i"); const m = inp.value.trim(); if(!m) return; inp.value = ""; add(m, true); const r = await fetch(API, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ session: sid, message: m }) }).then(x=>x.json()); add(r.reply || r.error || "Error", false); };\n})();\n<\/script>`;
+
   const fetchCode = `fetch("${location.origin}/c/${bot.id}/message", {\n  method: "POST",\n  headers: { "Content-Type": "application/json" },\n  body: JSON.stringify({ session: "visitor-123", message: "Hi" })\n})`;
+
   $('#main').innerHTML = `
     <div class="page-head">
       <div style="display:flex;gap:16px;align-items:center">
-        ${botAvatar(bot, 56)}
+        ${botAvatar(bot, 58)}
         <div>
-          <div class="eyebrow" style="margin-bottom:4px">${bot.is_public ? 'Public' : 'Private'} · ${esc(bot.model.split('/').pop())}</div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px;flex-wrap:wrap">
+            <span class="badge ${bot.telegram_connected ? 'ok' : ''}">${bot.telegram_connected ? '@' + esc(bot.telegram_username) : 'Web Only'}</span>
+            <span class="badge">${bot.is_public ? 'Public' : 'Private'}</span>
+            <span class="muted" style="font-size:12px">${esc(bot.model.split('/').pop())}</span>
+          </div>
           <h2 id="bot-title">${esc(bot.name)}</h2>
         </div>
       </div>
       <div class="form-row">
-        <button class="btn btn-ghost btn-sm" id="btn-avatar">Generate avatar</button>
+        <button class="btn btn-ghost btn-sm" id="btn-avatar">✨ Generate Avatar</button>
         <button class="btn btn-danger btn-sm" id="btn-delete">Delete</button>
       </div>
     </div>
 
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" data-tab="setup" aria-selected="true">Setup</button>
-      <button class="tab" role="tab" data-tab="test" aria-selected="false">Test chat</button>
+      <button class="tab" role="tab" data-tab="setup" aria-selected="true">Setup & Brain</button>
+      <button class="tab" role="tab" data-tab="test" aria-selected="false">Live Test Chat</button>
       <button class="tab" role="tab" data-tab="channels" aria-selected="false">Telegram</button>
-      <button class="tab" role="tab" data-tab="embed" aria-selected="false">Embed</button>
+      <button class="tab" role="tab" data-tab="embed" aria-selected="false">Website Widget</button>
     </div>
 
     <div data-panel="setup">
       <div class="panel-grid">
         <div class="card">
+          <h3 style="margin-bottom:14px">Bot Profile</h3>
           <form id="edit-form">
-            <div class="field"><label for="e-name">Name</label><input id="e-name" maxlength="60" value="${esc(bot.name)}" /></div>
-            <div class="field"><label for="e-greeting">Greeting</label><input id="e-greeting" maxlength="300" value="${esc(bot.greeting || '')}" /></div>
-            <div class="field"><label for="e-model">Model</label>
+            <div class="field"><label for="e-name">Bot Name</label><input id="e-name" maxlength="60" value="${esc(bot.name)}" /></div>
+            <div class="field"><label for="e-greeting">Welcome Greeting</label><input id="e-greeting" maxlength="300" value="${esc(bot.greeting || '')}" /></div>
+            <div class="field"><label for="e-model">AI Brain Model</label>
               <select id="e-model">
-                <option value="@cf/meta/llama-3.1-8b-instruct">Llama 3.1 8B · fast</option>
-                <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">Llama 3.3 70B · smarter</option>
+                <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">Llama 3.3 70B · Smart & Fast (Recommended)</option>
+                <option value="@cf/meta/llama-4-scout-17b-16e-instruct">Llama 4 Scout 17B · Next-Gen</option>
               </select></div>
             <div class="field"><label for="e-public" style="display:flex;gap:10px;align-items:center;cursor:pointer">
-              <input id="e-public" type="checkbox" style="width:auto" ${bot.is_public ? 'checked' : ''} /> Public (anyone with the embed can chat)</label></div>
+              <input id="e-public" type="checkbox" style="width:auto" ${bot.is_public ? 'checked' : ''} /> Public API (allow website widget chat)</label></div>
             <div class="msg-error" id="e-error" role="alert"></div>
-            <button class="btn btn-brand" type="submit">Save changes</button>
+            <button class="btn btn-brand" type="submit">Save Changes</button>
           </form>
         </div>
         <div class="card">
-          <div class="field" style="margin-bottom:8px"><label for="e-prompt">Instructions</label></div>
-          <textarea id="e-prompt" rows="12">${esc(bot.system_prompt)}</textarea>
-          <div class="form-row" style="margin-top:12px">
-            <button class="btn btn-ghost btn-sm" id="btn-draft">Rewrite with AI</button>
-            <span class="hint" style="margin:0">Uses the brief you type below, or the bot's name.</span>
+          <div class="form-row" style="justify-content:space-between;margin-bottom:8px">
+            <label for="e-prompt" style="font-size:13px;font-weight:700;color:var(--ink-2)">System Instructions & Knowledge</label>
+            <button class="btn btn-ghost btn-sm" id="btn-draft" type="button">✨ Rewrite with AI</button>
           </div>
-          <div class="field" style="margin-top:12px;margin-bottom:0"><input id="e-brief" placeholder="Optional: describe the change you want" /></div>
+          <textarea id="e-prompt" rows="11" placeholder="Write rules, pricing, FAQs, and tone for your bot...">${esc(bot.system_prompt)}</textarea>
+          <div class="field" style="margin-top:12px;margin-bottom:0">
+            <input id="e-brief" placeholder="Tell AI what to improve (e.g. Reply in Hinglish and keep answers short)" />
+          </div>
         </div>
       </div>
     </div>
 
     <div data-panel="test" hidden>
       <div class="card">
+        <div class="form-row" style="justify-content:space-between;margin-bottom:12px">
+          <div>
+            <h3 style="margin:0">Test Sandbox</h3>
+            <small class="muted">Test how ${esc(bot.name)} replies before sharing with users.</small>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btn-reset-chat" type="button">↻ New Session</button>
+        </div>
         <div class="chat" id="chat"></div>
         <form class="form-row" id="chat-form" style="margin-top:14px">
-          <input id="chat-input" placeholder="Message ${esc(bot.name)}…" maxlength="2000" style="flex:1" />
+          <input id="chat-input" placeholder="Ask ${esc(bot.name)} anything…" maxlength="2000" style="flex:1" />
           <button class="btn btn-brand" type="submit" id="chat-send">Send</button>
         </form>
       </div>
@@ -727,29 +886,37 @@ function renderBot(bot) {
     <div data-panel="channels" hidden>
       <div class="card" style="max-width:640px">
         <div class="form-row" style="justify-content:space-between;margin-bottom:14px">
-          <h3 style="margin:0">Telegram</h3>
+          <h3 style="margin:0">Telegram Integration</h3>
           <span class="badge ${bot.telegram_connected ? 'ok' : ''}" id="tg-badge">${bot.telegram_connected ? 'Connected' : 'Not connected'}</span>
         </div>
-        <p id="tg-text" style="margin-bottom:16px">${bot.telegram_connected ? `Live as <b>@${esc(bot.telegram_username)}</b>. Disconnect to change the token.` : 'Create a bot with @BotFather, then paste its token here.'}</p>
+        <p id="tg-text" style="margin-bottom:16px">${bot.telegram_connected ? `Your bot is live on Telegram as <a href="https://t.me/${esc(bot.telegram_username)}" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">@${esc(bot.telegram_username)} ↗</a>.` : 'Create a bot with @BotFather on Telegram, then paste its token below.'}</p>
         ${bot.telegram_connected ? `
-          <button class="btn btn-danger btn-sm" id="tg-disconnect">Disconnect</button>` : `
+          <button class="btn btn-danger btn-sm" id="tg-disconnect">Disconnect Telegram</button>` : `
           <form id="tg-form" class="form-row">
             <input id="tg-token" type="password" autocomplete="off" placeholder="123456:ABC-…" style="flex:1;min-width:220px" />
-            <button class="btn btn-brand" type="submit">Connect</button>
+            <button class="btn btn-brand" type="submit">Connect Bot</button>
           </form>
           <div class="msg-error" id="tg-error" role="alert"></div>`}
       </div>
     </div>
 
     <div data-panel="embed" hidden>
-      <div class="card" style="max-width:820px">
-        <h3>Embed on your website</h3>
-        <p style="margin-bottom:14px">Paste this into any page. The public API has open CORS, so it works from any domain.</p>
-        <div class="code" id="embed-code">${esc(fetchCode)}</div>
-        <div class="form-row" style="margin-top:12px">
-          <button class="btn btn-ghost btn-sm" id="copy-fetch">Copy example</button>
-          <span class="hint" style="margin:0">Bot ID: <code>${esc(bot.id)}</code></span>
+      <div class="card" style="max-width:860px;margin-bottom:20px">
+        <div class="form-row" style="justify-content:space-between;margin-bottom:8px">
+          <h3 style="margin:0">1. Floating Website Chat Bubble (Ready-to-Use)</h3>
+          <button class="btn btn-brand btn-sm" id="copy-widget">Copy Widget Code</button>
         </div>
+        <p style="margin-bottom:14px">Paste this before <code>&lt;/body&gt;</code> on any website to add a floating chat bubble powered by ${esc(bot.name)}.</p>
+        <div class="code" id="widget-code" style="max-height:220px">${esc(widgetCode)}</div>
+      </div>
+
+      <div class="card" style="max-width:860px">
+        <div class="form-row" style="justify-content:space-between;margin-bottom:8px">
+          <h3 style="margin:0">2. REST API Endpoint</h3>
+          <button class="btn btn-ghost btn-sm" id="copy-fetch">Copy API Example</button>
+        </div>
+        <div class="code" id="embed-code">${esc(fetchCode)}</div>
+        <div class="hint" style="margin-top:10px">Bot ID: <code>${esc(bot.id)}</code></div>
       </div>
     </div>`;
 
@@ -764,6 +931,10 @@ function bindBotView(bot) {
       document.querySelectorAll('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== tab.dataset.tab));
     };
   });
+
+  const modelSel = $('#e-model');
+  const validModels = Array.from(modelSel.options).map((o) => o.value);
+  modelSel.value = validModels.includes(bot.model) ? bot.model : validModels[0];
 
   $('#edit-form').onsubmit = async (e) => {
     e.preventDefault();
@@ -782,13 +953,11 @@ function bindBotView(bot) {
       });
       current = data.bot;
       bots = bots.map((b) => (b.id === current.id ? current : b));
-      toast('Changes saved');
+      toast('Changes saved!');
       renderSidebar(bot.id);
       $('#bot-title').textContent = current.name;
     } catch (ex) { err.textContent = ex.message; }
   };
-
-  $('#e-model').value = bot.model;
 
   $('#btn-draft').onclick = async () => {
     const brief = $('#e-brief').value.trim() || bot.name;
@@ -797,32 +966,42 @@ function bindBotView(bot) {
     try {
       const data = await api('/api/bots/' + bot.id + '/generate', { method: 'POST', body: { kind: 'text', brief } });
       $('#e-prompt').value = data.draft.system_prompt;
-      toast('Draft ready. Review it, then save.');
+      toast('AI instructions ready — click Save Changes!');
     } catch (ex) { toast(ex.message); }
-    btn.disabled = false; btn.textContent = 'Rewrite with AI';
+    btn.disabled = false; btn.textContent = '✨ Rewrite with AI';
   };
 
   $('#btn-avatar').onclick = async () => {
     const btn = $('#btn-avatar');
     btn.disabled = true; btn.textContent = 'Generating…';
     try {
-      const data = await api('/api/bots/' + bot.id + '/generate', { method: 'POST', body: { kind: 'image', prompt: 'Friendly flat icon avatar for a chatbot named ' + bot.name } });
+      const data = await api('/api/bots/' + bot.id + '/generate', {
+        method: 'POST',
+        body: { kind: 'image', prompt: 'Modern sleek 3D app icon avatar for an AI assistant named ' + bot.name + ', vibrant gradient background, minimalist' }
+      });
       current = data.bot;
       bots = bots.map((b) => (b.id === current.id ? current : b));
       renderSidebar(bot.id);
       renderBot(current);
-      toast('Avatar generated');
-    } catch (ex) { toast(ex.message); btn.disabled = false; btn.textContent = 'Generate avatar'; }
+      toast('New avatar generated!');
+    } catch (ex) { toast(ex.message); btn.disabled = false; btn.textContent = '✨ Generate Avatar'; }
   };
 
   $('#btn-delete').onclick = async () => {
-    if (!confirm(`Delete "${bot.name}"? This also deletes its conversations.`)) return;
+    if (!confirm(`Delete "${bot.name}"? This also deletes its chat history.`)) return;
     try {
       await api('/api/bots/' + bot.id, { method: 'DELETE' });
       bots = bots.filter((b) => b.id !== bot.id);
       toast('Bot deleted');
       location.hash = '#/app';
     } catch (ex) { toast(ex.message); }
+  };
+
+  $('#btn-reset-chat').onclick = () => {
+    newSession();
+    $('#chat').innerHTML = '';
+    if (bot.greeting) addBubble('bot', bot.greeting);
+    toast('Started fresh test conversation');
   };
 
   $('#chat-form').onsubmit = async (e) => {
@@ -834,7 +1013,7 @@ function bindBotView(bot) {
     addBubble('user', text);
     const send = $('#chat-send');
     send.disabled = true;
-    const typing = addBubble('bot', '…');
+    const typing = addBubble('bot', 'Thinking…');
     try {
       const res = await fetch('/c/' + bot.id + '/message', {
         method: 'POST',
@@ -856,7 +1035,7 @@ function bindBotView(bot) {
     err.textContent = '';
     try {
       const data = await api('/api/bots/' + bot.id + '/telegram', { method: 'PUT', body: { token: $('#tg-token').value.trim() } });
-      toast('Telegram connected');
+      toast('Telegram connected!');
       current = { ...bot, telegram_connected: true, telegram_username: data.telegram_username };
       bots = bots.map((b) => (b.id === bot.id ? current : b));
       renderSidebar(bot.id);
@@ -878,9 +1057,14 @@ function bindBotView(bot) {
     } catch (ex) { toast(ex.message); }
   };
 
+  $('#copy-widget').onclick = async () => {
+    try { await navigator.clipboard.writeText($('#widget-code').textContent); toast('Widget code copied!'); }
+    catch { toast('Copy failed. Select manually.'); }
+  };
+
   $('#copy-fetch').onclick = async () => {
-    try { await navigator.clipboard.writeText($('#embed-code').textContent); toast('Copied'); }
-    catch { toast('Copy failed. Select the text manually.'); }
+    try { await navigator.clipboard.writeText($('#embed-code').textContent); toast('API code copied!'); }
+    catch { toast('Copy failed. Select manually.'); }
   };
 }
 
