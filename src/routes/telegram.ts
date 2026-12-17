@@ -1,4 +1,4 @@
-import type { Env, Bot } from '../types';
+import type { Env, Bot, BotConfig } from '../types';
 import { HttpError } from '../lib/http';
 import { getBot } from '../lib/bots';
 import { decryptSecret } from '../lib/crypto';
@@ -27,30 +27,50 @@ interface TgUpdate {
   };
 }
 
-/** Extracts `[BTN: Label | payload]` tags from AI output into Telegram inline keyboard buttons. */
+function getConfig(bot: Bot): BotConfig {
+  if (!bot.config_json) return { mode: 'ai_chat', commands: [], buttons: [] };
+  try {
+    return { mode: 'ai_chat', commands: [], buttons: [], ...JSON.parse(bot.config_json) };
+  } catch {
+    return { mode: 'ai_chat', commands: [], buttons: [] };
+  }
+}
+
+function toTgButtons(cfg: BotConfig): TgInlineButton[][] {
+  const btns = (cfg.buttons || []).slice(0, 6);
+  const rows: TgInlineButton[][] = [];
+  for (let i = 0; i < btns.length; i += 2) {
+    rows.push(
+      btns.slice(i, i + 2).map((b) =>
+        b.type === 'url' && /^https?:\/\//i.test(b.value)
+          ? { text: b.text.slice(0, 32), url: b.value }
+          : { text: b.text.slice(0, 32), callback_data: `act:${b.value.slice(0, 56)}` },
+      ),
+    );
+  }
+  return rows;
+}
+
 function parseReplyAndButtons(raw: string): { text: string; buttons: TgInlineButton[][] } {
   const buttons: TgInlineButton[][] = [];
   const cleanLines: string[] = [];
-
   for (const line of raw.split('\n')) {
     const match = line.trim().match(/^\[BTN:\s*([^|\]]+)\|\s*([^\]]+)\]$/i);
     if (match && buttons.length < 4) {
       const label = match[1].trim().slice(0, 32);
       const payload = match[2].trim();
-      if (/^https?:\/\//i.test(payload)) {
-        buttons.push([{ text: label, url: payload }]);
-      } else {
-        buttons.push([{ text: label, callback_data: `act:${payload.slice(0, 56)}` }]);
-      }
+      buttons.push(
+        /^https?:\/\//i.test(payload)
+          ? [{ text: label, url: payload }]
+          : [{ text: label, callback_data: `act:${payload.slice(0, 56)}` }],
+      );
     } else {
       cleanLines.push(line);
     }
   }
-
   return { text: cleanLines.join('\n').trim(), buttons };
 }
 
-/** Detects social/video URLs and returns specialized inline action buttons. */
 function detectMediaLink(text: string): { url: string; platform: string } | null {
   const urlMatch = text.match(/https?:\/\/[^\s]+/i);
   if (!urlMatch) return null;
@@ -63,14 +83,9 @@ function detectMediaLink(text: string): { url: string; platform: string } | null
   return null;
 }
 
-/** Generates a PNG image via Workers AI Flux and sends it directly to Telegram. */
 async function handleImageCommand(env: Env, token: string, chatId: number, prompt: string) {
   if (!prompt.trim()) {
-    await sendTelegramMessage(
-      token,
-      chatId,
-      '🎨 Send a prompt after /image to generate artwork.\nExample: /image futuristic neon sports car in rain',
-    );
+    await sendTelegramMessage(token, chatId, '🎨 Example: /image neon cyber car in rain');
     return;
   }
   await sendTelegramChatAction(token, chatId, 'upload_photo');
@@ -82,79 +97,73 @@ async function handleImageCommand(env: Env, token: string, chatId: number, promp
   await sendTelegramPhoto(token, chatId, bytes, `✨ ${prompt.slice(0, 120)}`);
 }
 
-/** Processes any user text/action and dispatches rich Telegram responses. */
-async function processBotTurn(env: Env, bot: Bot, token: string, chatId: number, input: string, sessionSuffix = '') {
+async function processBotTurn(env: Env, bot: Bot, token: string, chatId: number, input: string) {
   const trimmed = input.trim();
-  const sessionKey = `tg:${chatId}${sessionSuffix}`;
+  const lower = trimmed.toLowerCase();
+  const cfg = getConfig(bot);
+  const customButtons = toTgButtons(cfg);
 
-  // 1. /start command with interactive quick-action keyboard
+  // 1. /start command (uses custom start_message + custom buttons)
   if (trimmed === '/start') {
-    const welcome = bot.greeting || `Welcome to ${bot.name}! How can I assist you today?`;
-    await sendTelegramMessage(token, chatId, welcome, [
-      [
-        { text: '📋 What can you do?', callback_data: 'act:Show me your main features and how to use you' },
-        { text: '🎨 Generate Image', callback_data: 'cmd:image_help' },
-      ],
-      [{ text: '🔄 Reset Conversation', callback_data: 'cmd:reset' }],
-    ]);
+    const welcome = cfg.start_message || bot.greeting || `Welcome to ${bot.name}!`;
+    await sendTelegramMessage(token, chatId, welcome, customButtons.length ? customButtons : undefined);
     return;
   }
 
-  // 2. /help command
-  if (trimmed === '/help') {
+  // 2. Custom Admin Commands (exact match e.g. /help, /plans, /support)
+  const cmdMatch = (cfg.commands || []).find(
+    (c) => c.command.trim().toLowerCase() === lower.split(/\s+/)[0],
+  );
+  if (cmdMatch) {
+    await sendTelegramMessage(token, chatId, cmdMatch.reply, customButtons.length ? customButtons : undefined);
+    return;
+  }
+
+  // 3. Built-in /image command
+  if (/^\/image(@\w+)?(\s|$)/i.test(trimmed)) {
+    await handleImageCommand(env, token, chatId, trimmed.replace(/^\/image(@\w+)?\s*/i, ''));
+    return;
+  }
+
+  // 4. Smart Video / Social Link Handler
+  const mediaLink = detectMediaLink(trimmed);
+  if (mediaLink) {
+    const encodedUrl = encodeURIComponent(mediaLink.url);
     await sendTelegramMessage(
       token,
       chatId,
-      `⚡ ${bot.name} — Quick Commands\n\n• Send any message or question to chat\n• /image <prompt> — Generate an AI image\n• /reset — Clear chat memory & start fresh\n• Paste any YouTube/Instagram link for instant media actions`,
-      [[{ text: '🔄 Reset Session', callback_data: 'cmd:reset' }]],
+      `✅ ${mediaLink.platform} link detected!\n\nChoose an action below:`,
+      [
+        [
+          { text: '🎬 Video HD (MP4)', url: `https://cobalt.tools/?u=${encodedUrl}` },
+          { text: '🎵 Audio (MP3)', url: `https://cobalt.tools/?u=${encodedUrl}` },
+        ],
+        ...customButtons.slice(0, 1),
+      ],
     );
     return;
   }
 
-  // 3. /image command
-  if (/^\/image(@\w+)?(\s|$)/i.test(trimmed)) {
-    const prompt = trimmed.replace(/^\/image(@\w+)?\s*/i, '');
-    await handleImageCommand(env, token, chatId, prompt);
+  // 5. STRICT UTILITY MODE: Do NOT chat on "hi" or random messages!
+  if (cfg.mode === 'strict_utility') {
+    const fallback =
+      cfg.fallback_message ||
+      `Please tap /start or send a valid command/link to use ${bot.name}.`;
+    await sendTelegramMessage(token, chatId, fallback, customButtons.length ? customButtons : undefined);
     return;
   }
 
-  // 4. Smart Video / Social Link Handler (for downloader & media bots)
-  const mediaLink = detectMediaLink(trimmed);
-  if (mediaLink) {
-    const replyRaw = await replyAsBot(
-      env,
-      bot,
-      sessionKey,
-      `User shared a ${mediaLink.platform} link: ${mediaLink.url}. Acknowledge the link professionally according to your role, list available options clearly, and do not claim you cannot access links.`,
-    );
-    const { text } = parseReplyAndButtons(replyRaw);
-    const encodedUrl = encodeURIComponent(mediaLink.url);
-    await sendTelegramMessage(token, chatId, text, [
-      [
-        { text: '🎬 Video HD (MP4)', url: `https://cobalt.tools/?u=${encodedUrl}` },
-        { text: '🎵 Audio (MP3)', url: `https://cobalt.tools/?u=${encodedUrl}` },
-      ],
-      [
-        { text: '📝 Generate Caption & Tags', callback_data: `act:Write a viral caption and hashtags for this ${mediaLink.platform} link` },
-        { text: '🔄 New Link', callback_data: 'cmd:reset' },
-      ],
-    ]);
-    return;
-  }
-
-  // 5. Standard AI conversation with dynamic inline button parsing
-  const replyRaw = await replyAsBot(env, bot, sessionKey, trimmed.slice(0, 2000));
+  // 6. AI Chat / Hybrid Mode (includes uploaded knowledge_text context)
+  const contextNote = cfg.knowledge_text
+    ? `\n\n[Reference Knowledge]\n${cfg.knowledge_text.slice(0, 1500)}\n\n`
+    : '';
+  const replyRaw = await replyAsBot(env, bot, `tg:${chatId}`, `${contextNote}${trimmed.slice(0, 2000)}`);
   const { text, buttons } = parseReplyAndButtons(replyRaw);
-  await sendTelegramMessage(token, chatId, text, buttons);
+  await sendTelegramMessage(token, chatId, text, buttons.length ? buttons : undefined);
 }
 
-/**
- * POST /webhook/telegram/:botId
- * Handles incoming Telegram messages AND inline keyboard button callbacks.
- */
 export async function handleTelegramWebhook(req: Request, env: Env, botId: string): Promise<Response> {
   if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
-
   const bot = await getBot(env, botId);
   if (!bot.telegram_token_enc || !bot.webhook_secret) throw new HttpError(404, 'Telegram not connected');
 
@@ -164,62 +173,40 @@ export async function handleTelegramWebhook(req: Request, env: Env, botId: strin
   const update = (await req.json()) as TgUpdate;
   const token = await decryptSecret(bot.telegram_token_enc, env.ENCRYPTION_KEY);
 
-  // Branch A: User clicked an Inline Keyboard button
   if (update.callback_query) {
     const cq = update.callback_query;
     const chatId = cq.message?.chat.id;
     const data = cq.data || '';
-
     const work = (async () => {
       await answerTelegramCallback(token, cq.id);
       if (!chatId) return;
-      try {
-        if (data === 'cmd:reset') {
-          await sendTelegramMessage(token, chatId, '✅ Conversation memory cleared! Send a new message to start fresh.');
-          return;
-        }
-        if (data === 'cmd:image_help') {
-          await sendTelegramMessage(
-            token,
-            chatId,
-            '🎨 Type /image followed by what you want to create.\n\nExample:\n/image 3D minimalist glowing robot logo on dark background',
-          );
-          return;
-        }
-        if (data.startsWith('act:')) {
-          await sendTelegramChatAction(token, chatId, 'typing');
-          await processBotTurn(env, bot, token, chatId, data.slice(4));
-        }
-      } catch (err) {
-        console.error('telegram callback failed', err);
+      if (data === 'cmd:reset') {
+        await sendTelegramMessage(token, chatId, '✅ Session reset!');
+        return;
+      }
+      if (data.startsWith('act:')) {
+        await sendTelegramChatAction(token, chatId, 'typing');
+        await processBotTurn(env, bot, token, chatId, data.slice(4));
       }
     })();
-
     (req as any).__waitUntil?.(work);
     return new Response('ok');
   }
 
-  // Branch B: User sent a message (text or photo with caption)
   const msg = update.message;
   if (!msg || msg.from?.is_bot) return new Response('ok');
-
   const incomingText =
-    msg.text ||
-    (msg.photo ? `[User sent a photo] ${msg.caption || 'Please help me with this image.'}` : '');
+    msg.text || (msg.photo ? `[User sent a photo] ${msg.caption || 'Help me with this image.'}` : '');
   if (!incomingText) return new Response('ok');
 
   const chatId = msg.chat.id;
   const work = (async () => {
     try {
       await sendTelegramChatAction(token, chatId, 'typing');
-      if (incomingText.trim() === '/reset') {
-        await sendTelegramMessage(token, chatId, '✅ Chat memory reset! Send your next message.');
-        return;
-      }
       await processBotTurn(env, bot, token, chatId, incomingText);
     } catch (err) {
       console.error('telegram reply failed', err);
-      await sendTelegramMessage(token, chatId, '⚠️ Temporary hiccup — please send that again.').catch(() => undefined);
+      await sendTelegramMessage(token, chatId, '⚠️ Temporary error — please try again.').catch(() => undefined);
     }
   })();
 
