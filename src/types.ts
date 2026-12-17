@@ -21,6 +21,27 @@ export interface AuthUser {
   email: string;
 }
 
+export interface BotCommand {
+  command: string; // e.g. "/help", "/plans"
+  reply: string;
+}
+
+export interface BotButton {
+  text: string;
+  type: 'url' | 'callback';
+  value: string; // URL or callback text/command
+}
+
+export interface BotConfig {
+  mode: 'ai_chat' | 'strict_utility' | 'hybrid';
+  start_message?: string;
+  fallback_message?: string;
+  commands?: BotCommand[];
+  buttons?: BotButton[];
+  knowledge_text?: string;
+  reference_images?: string[]; // R2 keys
+}
+
 export interface Bot {
   id: string;
   user_id: string;
@@ -35,12 +56,19 @@ export interface Bot {
   telegram_username: string | null;
   webhook_secret: string | null;
   telegram_token_hash: string | null;
+  config_json: string | null;
   created_at: number;
   updated_at: number;
 }
 
 /** Public-safe view of a bot (never exposes secrets). */
 export function publicBot(b: Bot) {
+  let config: BotConfig = { mode: 'ai_chat' };
+  if (b.config_json) {
+    try {
+      config = { mode: 'ai_chat', ...JSON.parse(b.config_json) };
+    } catch {}
+  }
   return {
     id: b.id,
     name: b.name,
@@ -51,6 +79,7 @@ export function publicBot(b: Bot) {
     is_public: !!b.is_public,
     telegram_username: b.telegram_username,
     telegram_connected: !!b.telegram_token_enc,
+    config,
     created_at: b.created_at,
     updated_at: b.updated_at,
   };
