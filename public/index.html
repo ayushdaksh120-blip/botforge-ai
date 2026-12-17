@@ -52,7 +52,6 @@
     .wrap { width: min(1280px, 100% - 32px); margin: 0 auto; }
     .container { width: min(1140px, 100% - 32px); margin: 0 auto; }
 
-    /* Top Announcement Bar (exact VividSites style) */
     .top-banner {
       background: #050505;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
@@ -78,7 +77,6 @@
       border-radius: 5px;
     }
 
-    /* Floating Pill Header */
     .nav {
       position: sticky;
       top: 0;
@@ -114,7 +112,6 @@
       font-weight: 800;
     }
 
-    /* Center Pill Nav Capsule */
     .nav-pill {
       display: flex;
       align-items: center;
@@ -155,7 +152,6 @@
 
     .nav-actions { display: flex; align-items: center; gap: 10px; }
 
-    /* Buttons (Exact VividSites White Pill & Frosted Pill) */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -200,7 +196,6 @@
     .btn-sm { height: 35px; padding: 0 15px; font-size: 12.5px; }
     .btn-block { width: 100%; }
 
-    /* Framed Cinematic Teal Hero Stage */
     .hero-outer { padding: 6px 0 36px; }
     .hero-stage {
       position: relative;
@@ -233,7 +228,6 @@
       margin: 0 auto;
     }
 
-    /* Counter Pill ("341 sites that move" style) */
     .counter-pill {
       display: inline-flex;
       align-items: center;
@@ -257,7 +251,6 @@
       border-radius: 999px;
     }
 
-    /* Two-Tone Hero Headline */
     .hero-title {
       font-size: clamp(38px, 6.4vw, 76px);
       font-weight: 700;
@@ -266,9 +259,7 @@
       margin: 0 0 22px;
       color: #ffffff;
     }
-    .hero-title span {
-      color: rgba(255, 255, 255, 0.46);
-    }
+    .hero-title span { color: rgba(255, 255, 255, 0.46); }
 
     .hero-sub {
       font-size: clamp(14.5px, 1.6vw, 16.5px);
@@ -292,7 +283,6 @@
       flex-wrap: wrap;
     }
 
-    /* Sections */
     section.block { padding: 76px 0; border-top: 1px solid var(--line); }
     .eyebrow {
       font-family: var(--font-mono);
@@ -362,7 +352,6 @@
     .foot a { text-decoration: none; }
     .foot a:hover { color: #fff; }
 
-    /* Auth */
     .auth-wrap { min-height: calc(100vh - 104px); display: grid; place-items: center; padding: 48px 16px; }
     .auth-card {
       width: min(420px, 100%);
@@ -397,7 +386,6 @@
     .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(0,0,0,.25); border-top-color: #000; animation: spin .7s linear infinite; display: inline-block; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Studio App Workspace */
     .app { display: grid; grid-template-columns: 276px 1fr; min-height: calc(100vh - 104px); border-top: 1px solid var(--line); }
     .side { border-right: 1px solid var(--line); background: #08090b; padding: 20px 14px; display: flex; flex-direction: column; gap: 12px; }
     .side-title { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-muted); padding: 0 8px; display: flex; justify-content: space-between; }
@@ -460,22 +448,20 @@
 </head>
 <body>
 
-  <!-- Top Announcement Strip -->
   <div class="top-banner">
     <span class="tag-coral">LIVE ENGINE</span>
     <span>Deploy unlimited AI agents with <b>Llama 3.3 70B & Flux Avatars</b> on Cloudflare's edge network</span>
   </div>
 
-  <!-- Floating Pill Header -->
   <header class="nav">
     <div class="wrap nav-inner">
       <a href="#/" class="brand"><span class="brand-mark">B</span><span>botforge</span></a>
 
       <nav class="nav-pill" aria-label="Primary">
-        <a href="#templates">Templates</a>
-        <a href="#architecture">Components</a>
-        <a href="#faq">FAQ</a>
-        <a href="${'#/' + 'app'}" class="studio-link"><span class="dot-coral"></span>Studio <span class="badge-new">NEW</span></a>
+        <a href="#/" onclick="jumpTo('templates')">Templates</a>
+        <a href="#/" onclick="jumpTo('architecture')">Components</a>
+        <a href="#/" onclick="jumpTo('faq')">FAQ</a>
+        <a href="#/app" class="studio-link"><span class="dot-coral"></span>Studio <span class="badge-new">NEW</span></a>
       </nav>
 
       <div class="nav-actions" id="nav-actions"></div>
@@ -486,10 +472,13 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* ---------- helpers ---------- */
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = (name) => (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+
+window.jumpTo = (id) => {
+  setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 90);
+};
 
 const BOT_TEMPLATES = [
   { name: 'Support Concierge', stack: ['Llama 3.3', 'Telegram'], sample: '“Order #4821 is out for delivery and arrives today by 6 PM.”', brief: 'Friendly 24/7 customer support assistant. Answer FAQs politely, troubleshoot issues step-by-step, and ask for order ID if escalation is needed.' },
@@ -559,7 +548,6 @@ function signOut(redirect) {
   if (redirect) { toast('Signed out'); location.hash = '#/'; }
 }
 
-/* ---------- 3D Volumetric Ribbon / Torus inside Hero Stage ---------- */
 let stageAnim = null;
 function initStage3D() {
   if (stageAnim) { cancelAnimationFrame(stageAnim); stageAnim = null; }
@@ -577,38 +565,19 @@ function initStage3D() {
   const group = new THREE.Group();
   scene.add(group);
 
-  // Smooth translucent volumetric knot
   const knotGeo = new THREE.TorusKnotGeometry(1.55, 0.44, 140, 24, 2, 3);
   const knotMat = new THREE.MeshPhysicalMaterial({
-    color: 0x165e5d,
-    emissive: 0x07292a,
-    roughness: 0.25,
-    metalness: 0.15,
-    transparent: true,
-    opacity: 0.42,
-    wireframe: false
+    color: 0x165e5d, emissive: 0x07292a, roughness: 0.25, metalness: 0.15, transparent: true, opacity: 0.42
   });
-  const knot = new THREE.Mesh(knotGeo, knotMat);
-  group.add(knot);
+  group.add(new THREE.Mesh(knotGeo, knotMat));
 
-  // Subtle architectural wireframe overlay
-  const wireMat = new THREE.MeshBasicMaterial({
-    color: 0x4fd1c5,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.08
-  });
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x4fd1c5, wireframe: true, transparent: true, opacity: 0.08 });
   const wire = new THREE.Mesh(knotGeo, wireMat);
   wire.scale.setScalar(1.015);
   group.add(wire);
 
-  const light1 = new THREE.PointLight(0x5eead4, 2.2, 15);
-  light1.position.set(3, 3, 4);
-  scene.add(light1);
-
-  const light2 = new THREE.PointLight(0x0d9488, 1.8, 15);
-  light2.position.set(-4, -2, 3);
-  scene.add(light2);
+  const light1 = new THREE.PointLight(0x5eead4, 2.2, 15); light1.position.set(3, 3, 4); scene.add(light1);
+  const light2 = new THREE.PointLight(0x0d9488, 1.8, 15); light2.position.set(-4, -2, 3); scene.add(light2);
 
   let mx = 0, my = 0;
   const onMove = (e) => {
@@ -622,8 +591,7 @@ function initStage3D() {
 
   const onResize = () => {
     if (!canvas.isConnected) return;
-    const w = canvas.parentElement.clientWidth;
-    const h = canvas.parentElement.clientHeight;
+    const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
     camera.aspect = w / Math.max(h, 1);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
@@ -648,7 +616,6 @@ function initStage3D() {
   animate();
 }
 
-/* ---------- router ---------- */
 const routes = {
   '/': viewLanding,
   '/login': () => viewAuth('login'),
@@ -678,7 +645,6 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 
-/* ---------- landing ---------- */
 function viewLanding() {
   const templateCards = BOT_TEMPLATES.map((t, i) => `
     <article class="card">
@@ -701,20 +667,13 @@ function viewLanding() {
               <span class="counter-num">24/7</span>
               <span>bots that move</span>
             </div>
-
             <h1 class="hero-title">Cinematic bots,<br/><span>one token away.</span></h1>
-
             <p class="hero-sub">
               Animated 3D avatars and autonomous AI personas. Paste your <u>@BotFather token</u>, test live in Studio, or embed on <u>Telegram and any website</u>.
             </p>
-
             <div class="hero-cta">
-              <a href="${token ? '#/app' : '#/signup'}" class="btn btn-white">
-                ${token ? 'Open Bot Studio' : 'Build your first bot'} &nbsp;→
-              </a>
-              <a href="#templates" class="btn btn-glass">
-                Try a working template free &nbsp;→
-              </a>
+              <a href="${token ? '#/app' : '#/signup'}" class="btn btn-white">${token ? 'Open Bot Studio' : 'Build your first bot'} &nbsp;→</a>
+              <button class="btn btn-glass" onclick="jumpTo('templates')">Explore community leaderboard &nbsp;→</button>
             </div>
           </div>
         </div>
@@ -724,9 +683,15 @@ function viewLanding() {
     <section class="block" id="templates">
       <div class="container">
         <div class="section-head">
-          <div class="eyebrow">01 / TEMPLATES</div>
+          <div class="eyebrow">01 / COMMUNITY LEADERBOARD</div>
+          <h2>Top public bots, <span>ranked by likes.</span></h2>
+          <p class="muted">Every public bot created on BotForge appears here. Like and comment on your favorites to push them to #1!</p>
+        </div>
+        <div class="grid-3" id="community-showcase"><p class="muted">Loading top bots…</p></div>
+
+        <div class="section-head" style="margin-top:64px">
+          <div class="eyebrow">STARTER TEMPLATES</div>
           <h2>Ready-made brains, <span>one click away.</span></h2>
-          <p class="muted">Pick a template to pre-fill system instructions, or let Llama 3.3 write a custom persona from scratch.</p>
         </div>
         <div class="grid-3">${templateCards}</div>
       </div>
@@ -750,9 +715,9 @@ function viewLanding() {
             <p class="muted" style="font-size:14px">Render studio-grade avatars for every bot and serve them globally from Cloudflare R2.</p>
           </article>
           <article class="card">
-            <div class="eyebrow">OMNICHANNEL SYNC</div>
-            <h3>Telegram & Web Widget</h3>
-            <p class="muted" style="font-size:14px">Connect @BotFather in one step or paste a floating chat widget onto any website.</p>
+            <div class="eyebrow">CODING AI & MODES</div>
+            <h3>Utility, Hybrid & Chat Bots</h3>
+            <p class="muted" style="font-size:14px">Switch between Strict Utility mode (no casual chatting on "hi"), Hybrid menus, and full AI Chat mode.</p>
           </article>
         </div>
       </div>
@@ -766,6 +731,7 @@ function viewLanding() {
         </div>
         <details class="faq" open><summary>Do I need my own OpenAI or Gemini API keys?</summary><p>No. Text inference and avatar generation run natively on Cloudflare Workers AI.</p></details>
         <details class="faq"><summary>How do I connect my Telegram bot?</summary><p>Message @BotFather on Telegram, send /newbot, copy the token, and paste it into BotForge Studio.</p></details>
+        <details class="faq"><summary>Can I stop my utility bot from chatting on random "hi" messages?</summary><p>Yes! Open the <b>Commands & Blueprint</b> tab and set Bot Mode to <b>Strict Utility</b>. It will only reply with your custom welcome/fallback message and inline buttons.</p></details>
         <details class="faq"><summary>Is my Telegram token encrypted?</summary><p>Yes. Tokens are encrypted with AES-GCM before storage and are never exposed back to the browser.</p></details>
       </div>
     </section>
@@ -774,9 +740,9 @@ function viewLanding() {
       <div class="container foot">
         <div>© ${new Date().getFullYear()} botforge · Built on Cloudflare Workers</div>
         <nav aria-label="Footer">
-          <a href="#templates">Templates</a>
-          <a href="#architecture">Components</a>
-          <a href="#faq">FAQ</a>
+          <a href="#/" onclick="jumpTo('templates')">Templates</a>
+          <a href="#/" onclick="jumpTo('architecture')">Components</a>
+          <a href="#/" onclick="jumpTo('faq')">FAQ</a>
           <a href="#/login">Log in</a>
         </nav>
       </div>
@@ -784,7 +750,60 @@ function viewLanding() {
 
   if (window.THREE) initStage3D();
   else window.addEventListener('load', initStage3D, { once: true });
+  loadShowcase();
 }
+
+async function loadShowcase() {
+  const el = $('#community-showcase');
+  if (!el) return;
+  try {
+    const data = await fetch('/c/showcase').then((r) => r.json());
+    const list = data.bots || [];
+    if (!list.length) {
+      el.innerHTML = `<p class="muted">No public bots yet. Create one in Studio to appear #1 here!</p>`;
+      return;
+    }
+    el.innerHTML = list.map((b, idx) => `
+      <article class="card">
+        <div class="tpl-preview">
+          <div class="tpl-badges">
+            <span class="mini-tag">#${idx + 1} TRENDING</span>
+            <span class="mini-tag">${esc((b.model || 'llama').split('/').pop().slice(0, 14))}</span>
+          </div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.92);font-weight:500">${esc(b.greeting || 'Live AI Bot')}</div>
+        </div>
+        <h3 style="font-size:17px;margin-bottom:6px">${esc(b.name)}</h3>
+        <p style="font-size:13.5px;color:var(--ink-muted);margin-bottom:14px">${esc(b.description || 'Community-built Telegram & Web AI bot.')}</p>
+        <div class="form-row" style="justify-content:space-between">
+          <button class="btn btn-glass btn-sm" onclick="toggleLike('${esc(b.id)}', this)">❤️ <span>${b.likes || 0}</span></button>
+          <button class="btn btn-glass btn-sm" onclick="openComments('${esc(b.id)}', '${esc(b.name)}')">💬 ${b.comments_count || 0}</button>
+          ${b.telegram_username ? `<a class="btn btn-white btn-sm" href="https://t.me/${esc(b.telegram_username)}" target="_blank" rel="noopener">Open ↗</a>` : ''}
+        </div>
+      </article>`).join('');
+  } catch {
+    el.innerHTML = `<p class="muted">Could not load leaderboard right now.</p>`;
+  }
+}
+
+window.toggleLike = async (botId, btn) => {
+  if (!token) { toast('Please log in to like bots'); location.hash = '#/login'; return; }
+  try {
+    const data = await api('/c/' + botId + '/like', { method: 'POST' });
+    btn.querySelector('span').textContent = data.likes;
+    toast(data.liked ? 'Liked!' : 'Like removed');
+  } catch (ex) { toast(ex.message); }
+};
+
+window.openComments = async (botId, name) => {
+  const text = prompt(`Add a comment for ${name}:`);
+  if (!text || !text.trim()) return;
+  if (!token) { toast('Please log in to comment'); location.hash = '#/login'; return; }
+  try {
+    await api('/c/' + botId + '/comments', { method: 'POST', body: { content: text.trim() } });
+    toast('Comment posted!');
+    loadShowcase();
+  } catch (ex) { toast(ex.message); }
+};
 
 function hashParams() {
   const i = location.hash.indexOf('?');
@@ -826,7 +845,6 @@ async function loadGoogleButton() {
   } catch {}
 }
 
-/* ---------- auth ---------- */
 function viewAuth(mode) {
   const isSignup = mode === 'signup';
   $('#view').innerHTML = `
@@ -835,7 +853,6 @@ function viewAuth(mode) {
         <a href="#/" class="brand"><span class="brand-mark">B</span><span>botforge</span></a>
         <h1>${isSignup ? 'Create your account' : 'Welcome back'}</h1>
         <p class="sub">${isSignup ? 'Start building AI bots in minutes.' : 'Log in to manage your bots.'}</p>
-
         <form id="auth-form" novalidate>
           <div class="field">
             <label for="a-email">Email</label>
@@ -849,15 +866,10 @@ function viewAuth(mode) {
             </div>
           </div>
           <div class="msg-error" id="a-error" role="alert"></div>
-          <button type="submit" class="btn btn-white btn-block" id="a-submit">
-            <span id="a-label">${isSignup ? 'Create account' : 'Log in'}</span>
-          </button>
+          <button type="submit" class="btn btn-white btn-block" id="a-submit"><span id="a-label">${isSignup ? 'Create account' : 'Log in'}</span></button>
         </form>
-
         <div class="switch">
-          ${isSignup
-            ? `Already have an account? <a href="#/login">Log in</a>`
-            : `New to BotForge? <a href="#/signup">Create an account</a>`}
+          ${isSignup ? `Already have an account? <a href="#/login">Log in</a>` : `New to BotForge? <a href="#/signup">Create an account</a>`}
         </div>
       </div>
     </div>`;
@@ -866,82 +878,40 @@ function viewAuth(mode) {
   if (errorFromUrl) $('#a-error').textContent = errorFromUrl;
   loadGoogleButton();
 
-  const form = $('#auth-form');
-  const pass = $('#a-pass');
-  const err = $('#a-error');
-  const btn = $('#a-submit');
-  const label = $('#a-label');
-
-  $('#toggle-pw').onclick = (e) => {
-    const show = pass.type === 'password';
-    pass.type = show ? 'text' : 'password';
-    e.currentTarget.textContent = show ? 'Hide' : 'Show';
-  };
-
+  const form = $('#auth-form'), pass = $('#a-pass'), err = $('#a-error'), btn = $('#a-submit'), label = $('#a-label');
+  $('#toggle-pw').onclick = (e) => { const show = pass.type === 'password'; pass.type = show ? 'text' : 'password'; e.currentTarget.textContent = show ? 'Hide' : 'Show'; };
   $('#a-email').focus();
 
   form.onsubmit = async (e) => {
-    e.preventDefault();
-    err.textContent = '';
-    const email = $('#a-email').value.trim();
-    const password = pass.value;
-
+    e.preventDefault(); err.textContent = '';
+    const email = $('#a-email').value.trim(), password = pass.value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return (err.textContent = 'Enter a valid email address.');
     if (isSignup && password.length < 8) return (err.textContent = 'Password must be at least 8 characters.');
     if (!password) return (err.textContent = 'Enter your password.');
-
-    btn.disabled = true;
-    label.innerHTML = '<span class="spinner" aria-hidden="true"></span>';
+    btn.disabled = true; label.innerHTML = '<span class="spinner" aria-hidden="true"></span>';
     try {
-      const data = await api(isSignup ? '/api/auth/signup' : '/api/auth/login', {
-        method: 'POST',
-        body: { email, password },
-      });
-      token = data.token;
-      user = data.user;
+      const data = await api(isSignup ? '/api/auth/signup' : '/api/auth/login', { method: 'POST', body: { email, password } });
+      token = data.token; user = data.user;
       try { localStorage.setItem('bf_token', token); localStorage.setItem('bf_email', user.email); } catch {}
-      setNav();
-      toast(isSignup ? 'Account created!' : 'Welcome back!');
-      location.hash = '#/app';
-    } catch (ex) {
-      err.textContent = ex.message;
-      btn.disabled = false;
-      label.textContent = isSignup ? 'Create account' : 'Log in';
-    }
+      setNav(); toast(isSignup ? 'Account created!' : 'Welcome back!'); location.hash = '#/app';
+    } catch (ex) { err.textContent = ex.message; btn.disabled = false; label.textContent = isSignup ? 'Create account' : 'Log in'; }
   };
 }
 
-/* ---------- studio dashboard ---------- */
 async function viewDashboard(botId) {
   $('#view').innerHTML = `<div class="app"><aside class="side"><div class="side-title"><span>YOUR BOTS</span><span id="bot-count"></span></div><div class="side-list" id="side-list"></div></aside><section class="main" id="main"><p class="muted">Loading studio…</p></section></div>`;
-  try {
-    const data = await api('/api/bots');
-    bots = data.bots;
-  } catch (e) {
-    $('#main').innerHTML = `<div class="empty"><h3>Couldn't load your bots</h3><p>${esc(e.message)}</p></div>`;
-    return;
-  }
+  try { const data = await api('/api/bots'); bots = data.bots; }
+  catch (e) { $('#main').innerHTML = `<div class="empty"><h3>Couldn't load your bots</h3><p>${esc(e.message)}</p></div>`; return; }
   renderSidebar(botId);
 
-  if (botId === 'new') {
-    current = null;
-    renderNewBot();
-    return;
-  }
-
+  if (botId === 'new') { current = null; renderNewBot(); return; }
   if (botId) {
-    try {
-      const data = await api('/api/bots/' + encodeURIComponent(botId));
-      current = data.bot;
-      renderBot(current);
-    } catch (e) {
-      $('#main').innerHTML = `<div class="empty"><h3>Bot not found</h3><p>${esc(e.message)}</p><a class="btn btn-white" href="#/app">Back to studio</a></div>`;
-    }
+    try { const data = await api('/api/bots/' + encodeURIComponent(botId)); current = data.bot; renderBot(current); }
+    catch (e) { $('#main').innerHTML = `<div class="empty"><h3>Bot not found</h3><p>${esc(e.message)}</p><a class="btn btn-white" href="#/app">Back to studio</a></div>`; }
   } else if (bots.length) {
     location.hash = '#/app/bot/' + bots[0].id;
   } else {
-    current = null;
-    renderNewBot();
+    current = null; renderNewBot();
   }
 }
 
@@ -952,11 +922,8 @@ function botAvatar(b, size) {
 }
 
 function renderSidebar(activeId) {
-  const list = $('#side-list');
-  const side = list.parentElement;
-  const count = $('#bot-count');
+  const list = $('#side-list'), side = list.parentElement, count = $('#bot-count');
   if (count) count.textContent = String(bots.length || 0);
-  const newBtn = `<a href="#/app/new" class="btn btn-white btn-sm btn-block" style="margin-bottom:4px">+ New bot</a>`;
   const items = bots.map((b) => `
     <a class="bot-item ${b.id === activeId ? 'active' : ''}" href="#/app/bot/${esc(b.id)}" style="text-decoration:none">
       ${botAvatar(b)}
@@ -964,16 +931,13 @@ function renderSidebar(activeId) {
     </a>`).join('');
   list.innerHTML = items || '<p class="muted" style="padding:8px;font-size:13px">No bots yet.</p>';
   if (!side.querySelector('.new-bot-link')) {
-    const wrap = document.createElement('div');
-    wrap.className = 'new-bot-link';
-    wrap.innerHTML = newBtn;
+    const wrap = document.createElement('div'); wrap.className = 'new-bot-link';
+    wrap.innerHTML = `<a href="#/app/new" class="btn btn-white btn-sm btn-block" style="margin-bottom:4px">+ New bot</a>`;
     side.insertBefore(wrap, list);
   }
-  const foot = document.createElement('div');
-  foot.className = 'side-foot';
+  const foot = document.createElement('div'); foot.className = 'side-foot';
   foot.innerHTML = `<div class="mono muted" style="font-size:11.5px;padding:0 8px;overflow:hidden;text-overflow:ellipsis">${esc(user?.email || localStorage.getItem('bf_email') || '')}</div>`;
-  side.querySelector('.side-foot')?.remove();
-  side.appendChild(foot);
+  side.querySelector('.side-foot')?.remove(); side.appendChild(foot);
 }
 
 function renderNewBot() {
@@ -994,13 +958,11 @@ function renderNewBot() {
           <input id="n-token" type="password" autocomplete="off" spellcheck="false" placeholder="123456789:AAH..." required />
           <div class="hint">Message <b>@BotFather</b> on Telegram → send <code>/newbot</code> → paste token here.</div>
         </div>
-
         <div class="field">
           <label>02 · Choose a template <span class="muted">(optional)</span></label>
           <div class="tpl-grid" id="tpl-grid">${chips}</div>
           <textarea id="n-brief" rows="4" maxlength="1000" placeholder="Or describe what your bot should do in your own words...">${esc(initialBrief)}</textarea>
         </div>
-
         <div class="msg-error" id="n-error" role="alert"></div>
         <button class="btn btn-white" id="n-submit" type="submit">Create and go live →</button>
       </form>
@@ -1015,34 +977,19 @@ function renderNewBot() {
   });
 
   $('#new-form').onsubmit = async (e) => {
-    e.preventDefault();
-    const err = $('#n-error');
-    err.textContent = '';
+    e.preventDefault(); const err = $('#n-error'); err.textContent = '';
     const tokenValue = $('#n-token').value.trim();
     if (!tokenValue) return (err.textContent = 'Paste your Telegram bot token.');
-    const btn = $('#n-submit');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span> Building your bot…';
+    const btn = $('#n-submit'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Building your bot…';
     try {
-      const data = await api('/api/bots/quick', {
-        method: 'POST',
-        body: { token: tokenValue, brief: $('#n-brief').value.trim() || undefined },
-      });
-      $('#n-token').value = '';
-      bots.unshift(data.bot);
-      toast('Your bot is live on Telegram!');
-      location.hash = '#/app/bot/' + data.bot.id;
-    } catch (ex) {
-      err.textContent = ex.message;
-      btn.disabled = false;
-      btn.textContent = 'Create and go live →';
-    }
+      const data = await api('/api/bots/quick', { method: 'POST', body: { token: tokenValue, brief: $('#n-brief').value.trim() || undefined } });
+      $('#n-token').value = ''; bots.unshift(data.bot); toast('Your bot is live on Telegram!'); location.hash = '#/app/bot/' + data.bot.id;
+    } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = 'Create and go live →'; }
   };
 }
 
 function renderBot(bot) {
   const widgetCode = `<!-- BotForge AI Floating Chat Widget -->\n<script>\n(function(){\n  const BOT_ID = "${bot.id}";\n  const API = "${location.origin}/c/" + BOT_ID + "/message";\n  const sid = localStorage.getItem("bf_w_" + BOT_ID) || ("w-" + Math.random().toString(36).slice(2));\n  localStorage.setItem("bf_w_" + BOT_ID, sid);\n  const btn = Object.assign(document.createElement("button"), { textContent: "💬 ${bot.name.replace(/"/g, '')}" });\n  Object.assign(btn.style, { position:"fixed", bottom:"20px", right:"20px", zIndex:9999, padding:"12px 18px", borderRadius:"999px", border:"1px solid rgba(255,255,255,.15)", background:"#0d4b4c", color:"#fff", fontWeight:"600", cursor:"pointer", boxShadow:"0 10px 28px rgba(0,0,0,.35)" });\n  const box = document.createElement("div");\n  Object.assign(box.style, { display:"none", position:"fixed", bottom:"76px", right:"20px", width:"340px", maxWidth:"92vw", height:"430px", background:"#0c0d0f", color:"#fff", border:"1px solid rgba(255,255,255,.14)", borderRadius:"18px", boxShadow:"0 20px 50px rgba(0,0,0,.5)", zIndex:9999, flexDirection:"column", overflow:"hidden", fontFamily:"sans-serif" });\n  box.innerHTML = '<div style="padding:13px 15px;background:#0d4b4c;color:#fff;font-weight:700">${bot.name.replace(/</g, '')}</div><div id="bf-log" style="flex:1;padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:14px"></div><form id="bf-f" style="display:flex;border-top:1px solid rgba(255,255,255,.1)"><input id="bf-i" placeholder="Ask anything..." style="flex:1;border:0;background:transparent;color:#fff;padding:11px;outline:none"/><button style="border:0;background:#fff;color:#050505;padding:0 15px;cursor:pointer;font-weight:600">Send</button></form>';\n  btn.onclick = () => box.style.display = box.style.display === "none" ? "flex" : "none";\n  document.body.append(btn, box);\n  const log = box.querySelector("#bf-log");\n  const add = (t, me) => { const d = document.createElement("div"); d.textContent = t; Object.assign(d.style, { padding:"8px 12px", borderRadius:"12px", maxWidth:"84%", background: me ? "#ffffff" : "#15181e", color: me ? "#050505" : "#fff", alignSelf: me ? "flex-end" : "flex-start" }); log.appendChild(d); log.scrollTop = log.scrollHeight; };\n  add(${JSON.stringify(bot.greeting || 'Hi! How can I help?')}, false);\n  box.querySelector("#bf-f").onsubmit = async (e) => { e.preventDefault(); const inp = box.querySelector("#bf-i"); const m = inp.value.trim(); if(!m) return; inp.value = ""; add(m, true); const r = await fetch(API, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ session: sid, message: m }) }).then(x=>x.json()); add(r.reply || r.error || "Error", false); };\n})();\n<\/script>`;
-
   const fetchCode = `fetch("${location.origin}/c/${bot.id}/message", {\n  method: "POST",\n  headers: { "Content-Type": "application/json" },\n  body: JSON.stringify({ session: "visitor-123", message: "Hi" })\n})`;
 
   $('#main').innerHTML = `
@@ -1067,6 +1014,7 @@ function renderBot(bot) {
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="setup" aria-selected="true">Setup</button>
       <button class="tab" role="tab" data-tab="test" aria-selected="false">Test chat</button>
+      <button class="tab" role="tab" data-tab="commands" aria-selected="false">Commands & Blueprint</button>
       <button class="tab" role="tab" data-tab="channels" aria-selected="false">Telegram</button>
       <button class="tab" role="tab" data-tab="embed" aria-selected="false">Embed</button>
     </div>
@@ -1083,7 +1031,7 @@ function renderBot(bot) {
                 <option value="@cf/meta/llama-4-scout-17b-16e-instruct">Llama 4 Scout 17B · Next-Gen</option>
               </select></div>
             <div class="field"><label for="e-public" style="display:flex;gap:10px;align-items:center;cursor:pointer">
-              <input id="e-public" type="checkbox" style="width:auto" ${bot.is_public ? 'checked' : ''} /> Public (anyone with the widget can chat)</label></div>
+              <input id="e-public" type="checkbox" style="width:auto" ${bot.is_public ? 'checked' : ''} /> Public (listed on Community Leaderboard & embeddable)</label></div>
             <div class="msg-error" id="e-error" role="alert"></div>
             <button class="btn btn-white" type="submit">Save changes</button>
           </form>
@@ -1094,9 +1042,7 @@ function renderBot(bot) {
             <button class="btn btn-glass btn-sm" id="btn-draft" type="button">Rewrite with AI</button>
           </div>
           <textarea id="e-prompt" rows="11">${esc(bot.system_prompt)}</textarea>
-          <div class="field" style="margin-top:12px;margin-bottom:0">
-            <input id="e-brief" placeholder="Optional: describe the change you want" />
-          </div>
+          <div class="field" style="margin-top:12px;margin-bottom:0"><input id="e-brief" placeholder="Optional: describe the change you want" /></div>
         </div>
       </div>
     </div>
@@ -1104,10 +1050,7 @@ function renderBot(bot) {
     <div data-panel="test" hidden>
       <div class="card">
         <div class="form-row" style="justify-content:space-between;margin-bottom:12px">
-          <div>
-            <h3 style="margin:0">Test sandbox</h3>
-            <small class="muted">Chat with ${esc(bot.name)} directly in Studio.</small>
-          </div>
+          <div><h3 style="margin:0">Test sandbox</h3><small class="muted">Chat with ${esc(bot.name)} directly in Studio.</small></div>
           <button class="btn btn-glass btn-sm" id="btn-reset-chat" type="button">↻ New session</button>
         </div>
         <div class="chat" id="chat"></div>
@@ -1118,6 +1061,46 @@ function renderBot(bot) {
       </div>
     </div>
 
+    <div data-panel="commands" hidden>
+      <div class="panel-grid">
+        <div class="card">
+          <div class="eyebrow">CODING AI & KNOWLEDGE</div>
+          <h3 style="margin:0 0 8px">Auto-build bot structure</h3>
+          <p class="muted" style="font-size:13px;margin:0 0 14px">Upload a screenshot/document or enter your goal — Coding AI generates mode, commands, and inline buttons automatically.</p>
+          <div class="field">
+            <label for="bp-prompt">Bot goal / rules</label>
+            <textarea id="bp-prompt" rows="3" placeholder="e.g. Strict YouTube/Instagram downloader bot with MP4/MP3 options and no casual chatting.">${esc(bot.description || '')}</textarea>
+          </div>
+          <button class="btn btn-white btn-sm" id="btn-blueprint" type="button">✦ Generate with Coding AI</button>
+          <div style="border-top:1px solid var(--line);margin:20px 0 16px"></div>
+          <div class="field">
+            <label for="up-file">Upload reference image or knowledge file (.png, .jpg, .txt, .md, .json, .csv)</label>
+            <input id="up-file" type="file" accept="image/*,.txt,.md,.json,.csv" />
+            <div class="hint" id="up-status">${bot.config?.knowledge_text ? 'Knowledge file attached ✓' : 'No file uploaded yet.'}</div>
+          </div>
+          <button class="btn btn-glass btn-sm" id="btn-upload" type="button">Upload to R2</button>
+        </div>
+        <div class="card">
+          <form id="cmd-form">
+            <div class="field">
+              <label for="c-mode">Bot Mode</label>
+              <select id="c-mode">
+                <option value="strict_utility">Strict Utility (No AI chat on random "hi")</option>
+                <option value="hybrid">Hybrid (Commands + AI Q&A)</option>
+                <option value="ai_chat">AI Chat (Conversational Assistant)</option>
+              </select>
+            </div>
+            <div class="field"><label for="c-start">/start Welcome Message</label><textarea id="c-start" rows="3">${esc(bot.config?.start_message || bot.greeting || '')}</textarea></div>
+            <div class="field"><label for="c-fallback">Fallback Message (for random text in Strict Mode)</label><textarea id="c-fallback" rows="2">${esc(bot.config?.fallback_message || '')}</textarea></div>
+            <div class="field"><label for="c-commands">Custom Commands (JSON)</label><textarea id="c-commands" class="mono" style="font-size:12px" rows="4">${esc(JSON.stringify(bot.config?.commands || [], null, 2))}</textarea></div>
+            <div class="field"><label for="c-buttons">Inline Buttons (JSON)</label><textarea id="c-buttons" class="mono" style="font-size:12px" rows="4">${esc(JSON.stringify(bot.config?.buttons || [], null, 2))}</textarea></div>
+            <div class="msg-error" id="c-error" role="alert"></div>
+            <button class="btn btn-white" type="submit">Save Commands & Mode</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
     <div data-panel="channels" hidden>
       <div class="card" style="max-width:640px">
         <div class="form-row" style="justify-content:space-between;margin-bottom:14px">
@@ -1125,13 +1108,7 @@ function renderBot(bot) {
           <span class="badge ${bot.telegram_connected ? 'ok' : ''}">${bot.telegram_connected ? 'Connected' : 'Not connected'}</span>
         </div>
         <p style="margin-bottom:16px;color:var(--ink-body)">${bot.telegram_connected ? `Live as <a href="https://t.me/${esc(bot.telegram_username)}" target="_blank" rel="noopener" style="color:#fff;font-weight:600">@${esc(bot.telegram_username)} ↗</a>.` : 'Paste a @BotFather token to connect this bot.'}</p>
-        ${bot.telegram_connected ? `
-          <button class="btn btn-danger btn-sm" id="tg-disconnect">Disconnect</button>` : `
-          <form id="tg-form" class="form-row">
-            <input id="tg-token" type="password" autocomplete="off" placeholder="123456:ABC-…" style="flex:1;min-width:220px" />
-            <button class="btn btn-white" type="submit">Connect</button>
-          </form>
-          <div class="msg-error" id="tg-error" role="alert"></div>`}
+        ${bot.telegram_connected ? `<button class="btn btn-danger btn-sm" id="tg-disconnect">Disconnect</button>` : `<form id="tg-form" class="form-row"><input id="tg-token" type="password" autocomplete="off" placeholder="123456:ABC-…" style="flex:1;min-width:220px" /><button class="btn btn-white" type="submit">Connect</button></form><div class="msg-error" id="tg-error" role="alert"></div>`}
       </div>
     </div>
 
@@ -1170,110 +1147,102 @@ function bindBotView(bot) {
   modelSel.value = validModels.includes(bot.model) ? bot.model : validModels[0];
 
   $('#edit-form').onsubmit = async (e) => {
-    e.preventDefault();
-    const err = $('#e-error');
-    err.textContent = '';
+    e.preventDefault(); const err = $('#e-error'); err.textContent = '';
     try {
       const data = await api('/api/bots/' + bot.id, {
         method: 'PATCH',
-        body: {
-          name: $('#e-name').value.trim(),
-          greeting: $('#e-greeting').value.trim(),
-          model: $('#e-model').value,
-          is_public: $('#e-public').checked,
-          system_prompt: $('#e-prompt').value.trim(),
-        },
+        body: { name: $('#e-name').value.trim(), greeting: $('#e-greeting').value.trim(), model: $('#e-model').value, is_public: $('#e-public').checked, system_prompt: $('#e-prompt').value.trim() },
       });
-      current = data.bot;
-      bots = bots.map((b) => (b.id === current.id ? current : b));
-      toast('Changes saved');
-      renderSidebar(bot.id);
-      $('#bot-title').textContent = current.name;
+      current = data.bot; bots = bots.map((b) => (b.id === current.id ? current : b));
+      toast('Changes saved'); renderSidebar(bot.id); $('#bot-title').textContent = current.name;
     } catch (ex) { err.textContent = ex.message; }
   };
 
   $('#btn-draft').onclick = async () => {
-    const brief = $('#e-brief').value.trim() || bot.name;
-    const btn = $('#btn-draft');
+    const brief = $('#e-brief').value.trim() || bot.name, btn = $('#btn-draft');
     btn.disabled = true; btn.textContent = 'Writing…';
-    try {
-      const data = await api('/api/bots/' + bot.id + '/generate', { method: 'POST', body: { kind: 'text', brief } });
-      $('#e-prompt').value = data.draft.system_prompt;
-      toast('Draft ready — save to apply');
-    } catch (ex) { toast(ex.message); }
+    try { const data = await api('/api/bots/' + bot.id + '/generate', { method: 'POST', body: { kind: 'text', brief } }); $('#e-prompt').value = data.draft.system_prompt; toast('Draft ready — save to apply'); }
+    catch (ex) { toast(ex.message); }
     btn.disabled = false; btn.textContent = 'Rewrite with AI';
   };
 
   $('#btn-avatar').onclick = async () => {
-    const btn = $('#btn-avatar');
-    btn.disabled = true; btn.textContent = 'Rendering…';
+    const btn = $('#btn-avatar'); btn.disabled = true; btn.textContent = 'Rendering…';
     try {
-      const data = await api('/api/bots/' + bot.id + '/generate', {
-        method: 'POST',
-        body: { kind: 'image', prompt: 'Minimalist glossy 3D glass torus emblem avatar for AI assistant named ' + bot.name + ', deep emerald teal and obsidian studio lighting' }
-      });
-      current = data.bot;
-      bots = bots.map((b) => (b.id === current.id ? current : b));
-      renderSidebar(bot.id);
-      renderBot(current);
-      toast('3D avatar rendered!');
+      const data = await api('/api/bots/' + bot.id + '/generate', { method: 'POST', body: { kind: 'image', prompt: 'Minimalist glossy 3D glass torus emblem avatar for AI assistant named ' + bot.name + ', deep emerald teal and obsidian studio lighting' } });
+      current = data.bot; bots = bots.map((b) => (b.id === current.id ? current : b));
+      renderSidebar(bot.id); renderBot(current); toast('3D avatar rendered!');
     } catch (ex) { toast(ex.message); btn.disabled = false; btn.textContent = '✦ Render 3D Avatar'; }
   };
 
   $('#btn-delete').onclick = async () => {
     if (!confirm(`Delete "${bot.name}"?`)) return;
-    try {
-      await api('/api/bots/' + bot.id, { method: 'DELETE' });
-      bots = bots.filter((b) => b.id !== bot.id);
-      toast('Bot deleted');
-      location.hash = '#/app';
-    } catch (ex) { toast(ex.message); }
+    try { await api('/api/bots/' + bot.id, { method: 'DELETE' }); bots = bots.filter((b) => b.id !== bot.id); toast('Bot deleted'); location.hash = '#/app'; }
+    catch (ex) { toast(ex.message); }
   };
 
-  $('#btn-reset-chat').onclick = () => {
-    newSession();
-    $('#chat').innerHTML = '';
-    if (bot.greeting) addBubble('bot', bot.greeting);
-    toast('New session started');
-  };
+  $('#btn-reset-chat').onclick = () => { newSession(); $('#chat').innerHTML = ''; if (bot.greeting) addBubble('bot', bot.greeting); toast('New session started'); };
 
   $('#chat-form').onsubmit = async (e) => {
-    e.preventDefault();
-    const input = $('#chat-input');
-    const text = input.value.trim();
-    if (!text) return;
-    input.value = '';
-    addBubble('user', text);
-    const send = $('#chat-send');
-    send.disabled = true;
-    const typing = addBubble('bot', '…');
+    e.preventDefault(); const input = $('#chat-input'), text = input.value.trim(); if (!text) return;
+    input.value = ''; addBubble('user', text); const send = $('#chat-send'); send.disabled = true; const typing = addBubble('bot', '…');
     try {
-      const res = await fetch('/c/' + bot.id + '/message', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session, message: text }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      typing.textContent = data.reply;
+      const res = await fetch('/c/' + bot.id + '/message', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session, message: text }) });
+      const data = await res.json(); if (!res.ok) throw new Error(data.error); typing.textContent = data.reply;
     } catch (ex) { typing.textContent = 'Error: ' + ex.message; }
-    send.disabled = false;
-    input.focus();
+    send.disabled = false; input.focus();
+  };
+
+  const cMode = $('#c-mode');
+  if (cMode) cMode.value = bot.config?.mode || 'ai_chat';
+
+  const btnBlueprint = $('#btn-blueprint');
+  if (btnBlueprint) btnBlueprint.onclick = async () => {
+    const prompt = $('#bp-prompt').value.trim();
+    if (!prompt) return toast('Enter a goal first');
+    btnBlueprint.disabled = true; btnBlueprint.textContent = 'Generating…';
+    try {
+      const data = await api('/api/bots/' + bot.id + '/blueprint', { method: 'POST', body: { prompt } });
+      current = data.bot; bots = bots.map((b) => (b.id === current.id ? current : b));
+      renderBot(current); document.querySelector('[data-tab="commands"]').click(); toast('Blueprint generated & saved!');
+    } catch (ex) { toast(ex.message); btnBlueprint.disabled = false; btnBlueprint.textContent = '✦ Generate with Coding AI'; }
+  };
+
+  const btnUpload = $('#btn-upload');
+  if (btnUpload) btnUpload.onclick = async () => {
+    const fileInput = $('#up-file'), file = fileInput.files?.[0];
+    if (!file) return toast('Choose a file first');
+    btnUpload.disabled = true; btnUpload.textContent = 'Uploading…';
+    try {
+      const fd = new FormData(); fd.append('file', file);
+      const res = await fetch('/api/bots/' + bot.id + '/upload', { method: 'POST', headers: token ? { Authorization: 'Bearer ' + token } : {}, body: fd });
+      const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Upload failed');
+      current = data.bot; bots = bots.map((b) => (b.id === current.id ? current : b));
+      $('#up-status').textContent = data.kind === 'image' ? 'Image uploaded to R2 ✓' : 'Knowledge file saved ✓';
+      fileInput.value = ''; toast('Uploaded!');
+    } catch (ex) { toast(ex.message); }
+    btnUpload.disabled = false; btnUpload.textContent = 'Upload to R2';
+  };
+
+  const cmdForm = $('#cmd-form');
+  if (cmdForm) cmdForm.onsubmit = async (e) => {
+    e.preventDefault(); const err = $('#c-error'); err.textContent = '';
+    try {
+      const commands = JSON.parse($('#c-commands').value || '[]');
+      const buttons = JSON.parse($('#c-buttons').value || '[]');
+      const config = { ...(bot.config || {}), mode: $('#c-mode').value, start_message: $('#c-start').value.trim(), fallback_message: $('#c-fallback').value.trim(), commands, buttons };
+      const data = await api('/api/bots/' + bot.id, { method: 'PATCH', body: { config, greeting: config.start_message } });
+      current = data.bot; bots = bots.map((b) => (b.id === current.id ? current : b)); toast('Commands & mode saved!');
+    } catch (ex) { err.textContent = ex.message.includes('JSON') ? 'Commands or Buttons must be valid JSON arrays.' : ex.message; }
   };
 
   const tgForm = $('#tg-form');
   if (tgForm) tgForm.onsubmit = async (e) => {
-    e.preventDefault();
-    const err = $('#tg-error');
-    err.textContent = '';
+    e.preventDefault(); const err = $('#tg-error'); err.textContent = '';
     try {
       const data = await api('/api/bots/' + bot.id + '/telegram', { method: 'PUT', body: { token: $('#tg-token').value.trim() } });
-      toast('Telegram connected');
-      current = { ...bot, telegram_connected: true, telegram_username: data.telegram_username };
-      bots = bots.map((b) => (b.id === bot.id ? current : b));
-      renderSidebar(bot.id);
-      renderBot(current);
-      document.querySelector('[data-tab="channels"]').click();
+      toast('Telegram connected'); current = { ...bot, telegram_connected: true, telegram_username: data.telegram_username };
+      bots = bots.map((b) => (b.id === bot.id ? current : b)); renderSidebar(bot.id); renderBot(current); document.querySelector('[data-tab="channels"]').click();
     } catch (ex) { err.textContent = ex.message; }
   };
 
@@ -1281,59 +1250,34 @@ function bindBotView(bot) {
   if (tgDisconnect) tgDisconnect.onclick = async () => {
     try {
       await api('/api/bots/' + bot.id + '/telegram', { method: 'DELETE' });
-      current = { ...bot, telegram_connected: false, telegram_username: null };
-      bots = bots.map((b) => (b.id === bot.id ? current : b));
-      renderSidebar(bot.id);
-      renderBot(current);
-      document.querySelector('[data-tab="channels"]').click();
-      toast('Telegram disconnected');
+      current = { ...bot, telegram_connected: false, telegram_username: null }; bots = bots.map((b) => (b.id === bot.id ? current : b));
+      renderSidebar(bot.id); renderBot(current); document.querySelector('[data-tab="channels"]').click(); toast('Telegram disconnected');
     } catch (ex) { toast(ex.message); }
   };
 
-  $('#copy-widget').onclick = async () => {
-    try { await navigator.clipboard.writeText($('#widget-code').textContent); toast('Widget copied'); }
-    catch { toast('Copy failed'); }
-  };
-
-  $('#copy-fetch').onclick = async () => {
-    try { await navigator.clipboard.writeText($('#embed-code').textContent); toast('Fetch copied'); }
-    catch { toast('Copy failed'); }
-  };
+  $('#copy-widget').onclick = async () => { try { await navigator.clipboard.writeText($('#widget-code').textContent); toast('Widget copied'); } catch { toast('Copy failed'); } };
+  $('#copy-fetch').onclick = async () => { try { await navigator.clipboard.writeText($('#embed-code').textContent); toast('Fetch copied'); } catch { toast('Copy failed'); } };
 }
 
 function addBubble(role, text) {
-  const chat = $('#chat');
-  const el = document.createElement('div');
-  el.className = 'bubble ' + (role === 'user' ? 'user' : 'bot');
-  el.textContent = text;
-  chat.appendChild(el);
-  chat.scrollTop = chat.scrollHeight;
-  return el;
+  const chat = $('#chat'), el = document.createElement('div');
+  el.className = 'bubble ' + (role === 'user' ? 'user' : 'bot'); el.textContent = text;
+  chat.appendChild(el); chat.scrollTop = chat.scrollHeight; return el;
 }
 
 async function loadHistory(bot) {
-  const chat = $('#chat');
-  if (!chat) return;
+  const chat = $('#chat'); if (!chat) return;
   try {
     const res = await fetch(`/c/${bot.id}/history?session=${encodeURIComponent(session)}`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
+    const data = await res.json(); if (!res.ok) throw new Error(data.error);
     if (!data.messages.length && bot.greeting) addBubble('bot', bot.greeting);
     data.messages.forEach((m) => addBubble(m.role === 'user' ? 'user' : 'bot', m.content));
-  } catch {
-    if (bot.greeting) addBubble('bot', bot.greeting);
-  }
+  } catch { if (bot.greeting) addBubble('bot', bot.greeting); }
 }
 
-/* ---------- boot ---------- */
 (async function boot() {
   if (token) {
-    try {
-      const data = await api('/api/auth/me');
-      user = data.user;
-    } catch {
-      token = null;
-    }
+    try { const data = await api('/api/auth/me'); user = data.user; } catch { token = null; }
   }
   setNav();
   if (!location.hash) location.hash = '#/';
