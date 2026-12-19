@@ -5,6 +5,7 @@ import { handleBots } from './routes/bots';
 import { handlePublic } from './routes/public';
 import { handleTelegramWebhook } from './routes/telegram';
 import { handleMedia } from './routes/media';
+import { handleArchitectAnalyze } from './routes/architect';
 
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -26,6 +27,8 @@ export default {
 
       if (path === '/api/health') {
         res = json({ ok: true, app: env.APP_NAME });
+      } else if (path === '/api/architect/analyze' && req.method === 'POST') {
+        res = await handleArchitectAnalyze(req, env);
       } else if (path.startsWith('/api/auth/')) {
         res = await handleAuth(req, env, path);
       } else if (path.startsWith('/api/bots')) {
@@ -45,5 +48,15 @@ export default {
     } catch (err) {
       return errorResponse(err);
     }
+  },
+
+  // Har ghante chalega: jin bots ka time khatam ho gaya (expires_at <= now), unhe auto-disable karega.
+  async scheduled(_event: ScheduledEvent, env: Env): Promise<void> {
+    const now = Math.floor(Date.now() / 1000);
+    await env.DB.prepare(
+      'UPDATE bots SET is_public = 0 WHERE expires_at IS NOT NULL AND expires_at <= ?'
+    )
+      .bind(now)
+      .run();
   },
 };
