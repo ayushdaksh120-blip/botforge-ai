@@ -494,6 +494,7 @@ try { token = localStorage.getItem('bf_token'); } catch {}
 let user = null;
 let bots = [];
 let current = null;
+let userCredits = 30;
 let session = null;
 try {
   session = localStorage.getItem('bf_session');
@@ -900,8 +901,14 @@ function viewAuth(mode) {
 
 async function viewDashboard(botId) {
   $('#view').innerHTML = `<div class="app"><aside class="side"><div class="side-title"><span>YOUR BOTS</span><span id="bot-count"></span></div><div class="side-list" id="side-list"></div></aside><section class="main" id="main"><p class="muted">Loading studio…</p></section></div>`;
-  try { const data = await api('/api/bots'); bots = data.bots; }
-  catch (e) { $('#main').innerHTML = `<div class="empty"><h3>Couldn't load your bots</h3><p>${esc(e.message)}</p></div>`; return; }
+  try {
+    const data = await api('/api/bots');
+    bots = data.bots;
+    userCredits = data.credits ?? 30;
+  } catch (e) {
+    $('#main').innerHTML = `<div class="empty"><h3>Couldn't load your bots</h3><p>${esc(e.message)}</p></div>`;
+    return;
+  }
   renderSidebar(botId);
 
   if (botId === 'new') { current = null; renderNewBot(); return; }
@@ -945,26 +952,97 @@ function renderNewBot() {
   const chips = BOT_TEMPLATES.map((t, idx) => `<button type="button" class="tpl-chip ${String(idx) === preTpl ? 'active' : ''}" data-idx="${idx}">${esc(t.name)}</button>`).join('');
   const initialBrief = preTpl !== null && BOT_TEMPLATES[Number(preTpl)] ? BOT_TEMPLATES[Number(preTpl)].brief : '';
 
+  const chatImageCount = bots.filter((b) => b.tier === 'chat' || b.tier === 'image').length;
+  const powerfulCount = bots.filter((b) => b.tier === 'powerful').length;
+
   $('#main').innerHTML = `
-    <div class="page-head"><div>
-      <div class="eyebrow">NEW BOT</div>
-      <h2>Create & launch on Telegram</h2>
-      <p class="muted" style="margin-top:6px">Paste your @BotFather token and select a template—BotForge writes its persona and connects the webhook.</p>
-    </div></div>
-    <div class="card" style="max-width:740px">
-      <form id="new-form">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">AI ARCHITECT WIZARD</div>
+        <h2>Build & launch a smart bot</h2>
+        <p class="muted" style="margin-top:6px">AI checks if your bot needs an external API key, recommends where to get it, and deploys 24/7 or for a fixed time.</p>
+      </div>
+      <div class="badge ok" style="font-size:12px;padding:6px 12px">
+        💎 ${userCredits} Credits · ${2 - chatImageCount}/2 Chat/Img · ${1 - powerfulCount}/1 Powerful
+      </div>
+    </div>
+
+    <div class="card" style="max-width:760px">
+      <!-- STEP 1: Bot Idea -->
+      <div id="arch-step-1">
+        <div class="eyebrow">STEP 1 OF 3 · BOT IDEA</div>
         <div class="field">
-          <label for="n-token">01 · Telegram bot token</label>
+          <label>Choose a template <span class="muted">(optional)</span></label>
+          <div class="tpl-grid" id="tpl-grid">${chips}</div>
+          <textarea id="n-brief" rows="3" maxlength="1000" placeholder="e.g. YouTube & Instagram video downloader bot with MP4/MP3 options...">${esc(initialBrief)}</textarea>
+        </div>
+        <div class="msg-error" id="s1-error" role="alert"></div>
+        <button class="btn btn-white" id="btn-analyze" type="button">✦ Analyze with AI Architect →</button>
+      </div>
+
+      <!-- STEP 2: AI Analysis + API Key Check -->
+      <div id="arch-step-2" hidden>
+        <div class="eyebrow">STEP 2 OF 3 · API & TIER VERIFICATION</div>
+        <div id="ai-analysis-box" style="background:rgba(24,119,117,0.14);border:1px solid rgba(38,166,154,0.35);border-radius:12px;padding:14px;margin-bottom:18px"></div>
+
+        <div class="field">
+          <label for="n-tier">Bot Tier (Credit Cost)</label>
+          <select id="n-tier">
+            <option value="chat">Standard Chat Bot (5 credits)</option>
+            <option value="image">Image / Media Bot (5 credits)</option>
+            <option value="powerful">Powerful Coding / Custom API Bot (20 credits)</option>
+          </select>
+        </div>
+
+        <div class="field" id="ext-api-wrap" hidden>
+          <label for="n-ext-api">Do you have an API key for this purpose? <span class="muted">(Optional)</span></label>
+          <input id="n-ext-api" type="password" autocomplete="off" placeholder="Paste your external API key (encrypted on save)" />
+          <div class="hint" id="api-site-hint" style="color:#5eead4"></div>
+        </div>
+
+        <div class="form-row">
+          <button class="btn btn-glass" id="btn-back-1" type="button">← Back</button>
+          <button class="btn btn-white" id="btn-to-3" type="button">Continue to Deploy →</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: 24/7 vs Time Period + Telegram Token -->
+      <form id="new-form" hidden>
+        <div class="eyebrow">STEP 3 OF 3 · DEPLOYMENT & TOKEN</div>
+
+        <div class="field">
+          <label>Do you want to make your bot 24/7 live?</label>
+          <div class="form-row" style="margin-top:6px">
+            <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:500">
+              <input type="radio" name="live_mode" value="forever" checked style="width:auto" /> Yes, 24/7 Live
+            </label>
+            <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:500">
+              <input type="radio" name="live_mode" value="temp" style="width:auto" /> No, deploy for a time period
+            </label>
+          </div>
+        </div>
+
+        <div class="field" id="duration-wrap" hidden>
+          <label for="n-duration">Select Active Time Period</label>
+          <select id="n-duration">
+            <option value="1">1 Hour</option>
+            <option value="24" selected>24 Hours (1 Day)</option>
+            <option value="168">7 Days</option>
+            <option value="720">30 Days</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="n-token">Telegram Bot Token</label>
           <input id="n-token" type="password" autocomplete="off" spellcheck="false" placeholder="123456789:AAH..." required />
           <div class="hint">Message <b>@BotFather</b> on Telegram → send <code>/newbot</code> → paste token here.</div>
         </div>
-        <div class="field">
-          <label>02 · Choose a template <span class="muted">(optional)</span></label>
-          <div class="tpl-grid" id="tpl-grid">${chips}</div>
-          <textarea id="n-brief" rows="4" maxlength="1000" placeholder="Or describe what your bot should do in your own words...">${esc(initialBrief)}</textarea>
-        </div>
+
         <div class="msg-error" id="n-error" role="alert"></div>
-        <button class="btn btn-white" id="n-submit" type="submit">Create and go live →</button>
+        <div class="form-row">
+          <button class="btn btn-glass" id="btn-back-2" type="button">← Back</button>
+          <button class="btn btn-white" id="n-submit" type="submit">Create and go live →</button>
+        </div>
       </form>
     </div>`;
 
@@ -976,15 +1054,86 @@ function renderNewBot() {
     };
   });
 
+  $('#btn-analyze').onclick = async () => {
+    const idea = $('#n-brief').value.trim();
+    const err = $('#s1-error');
+    err.textContent = '';
+    if (!idea) { err.textContent = 'Please describe what type of bot you want.'; return; }
+
+    const btn = $('#btn-analyze');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Thinking…';
+
+    try {
+      const data = await api('/api/architect/analyze', { method: 'POST', body: { idea } });
+      const a = data.analysis || {};
+
+      $('#n-tier').value = ['chat', 'image', 'powerful'].includes(a.bot_tier) ? a.bot_tier : 'chat';
+      $('#ai-analysis-box').innerHTML = `
+        <div style="font-weight:700;margin-bottom:4px">
+          ${a.needs_api_key ? '⚠️ External API Key Recommended' : '✅ Ready on BotForge (No External API Needed)'}
+        </div>
+        <div style="font-size:13.5px;color:var(--ink-body)">${esc(a.api_reason || '')}</div>
+        ${a.recommended_api_site ? `<div style="font-size:12.5px;color:#5eead4;margin-top:6px"><b>Recommended API:</b> ${esc(a.recommended_api_site)}</div>` : ''}
+      `;
+
+      $('#ext-api-wrap').hidden = !a.needs_api_key;
+      $('#api-site-hint').textContent = a.recommended_api_site ? `Where to get it: ${a.recommended_api_site}` : '';
+
+      $('#arch-step-1').hidden = true;
+      $('#arch-step-2').hidden = false;
+    } catch (ex) {
+      err.textContent = ex.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✦ Analyze with AI Architect →';
+    }
+  };
+
+  $('#btn-back-1').onclick = () => { $('#arch-step-2').hidden = true; $('#arch-step-1').hidden = false; };
+  $('#btn-to-3').onclick = () => { $('#arch-step-2').hidden = true; $('#new-form').hidden = false; };
+  $('#btn-back-2').onclick = () => { $('#new-form').hidden = true; $('#arch-step-2').hidden = false; };
+
+  document.querySelectorAll('input[name="live_mode"]').forEach((r) => {
+    r.onchange = () => {
+      $('#duration-wrap').hidden = r.value !== 'temp' || !r.checked;
+    };
+  });
+
   $('#new-form').onsubmit = async (e) => {
-    e.preventDefault(); const err = $('#n-error'); err.textContent = '';
+    e.preventDefault();
+    const err = $('#n-error');
+    err.textContent = '';
     const tokenValue = $('#n-token').value.trim();
     if (!tokenValue) return (err.textContent = 'Paste your Telegram bot token.');
-    const btn = $('#n-submit'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Building your bot…';
+
+    const isTemp = document.querySelector('input[name="live_mode"]:checked')?.value === 'temp';
+    const duration_hours = isTemp ? Number($('#n-duration').value) : null;
+
+    const btn = $('#n-submit');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Building your bot…';
+
     try {
-      const data = await api('/api/bots/quick', { method: 'POST', body: { token: tokenValue, brief: $('#n-brief').value.trim() || undefined } });
-      $('#n-token').value = ''; bots.unshift(data.bot); toast('Your bot is live on Telegram!'); location.hash = '#/app/bot/' + data.bot.id;
-    } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = 'Create and go live →'; }
+      const data = await api('/api/bots/quick', {
+        method: 'POST',
+        body: {
+          token: tokenValue,
+          brief: $('#n-brief').value.trim() || undefined,
+          tier: $('#n-tier').value,
+          external_api_key: $('#n-ext-api').value.trim() || undefined,
+          duration_hours,
+        },
+      });
+      $('#n-token').value = '';
+      bots.unshift(data.bot);
+      toast('Your bot is live on Telegram!');
+      location.hash = '#/app/bot/' + data.bot.id;
+    } catch (ex) {
+      err.textContent = ex.message;
+      btn.disabled = false;
+      btn.textContent = 'Create and go live →';
+    }
   };
 }
 
