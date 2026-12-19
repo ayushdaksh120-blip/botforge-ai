@@ -34,3 +34,5 @@ IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 PUBLIC_BASE_URL = "https://botforge-ai.ayushdaksh120.workers.dev"
 # From Google Cloud Console (OAuth client ID). Leave empty to hide "Continue with Google".
 GOOGLE_CLIENT_ID = ""
+[triggers]
+crons = ["0 * * * *"]
