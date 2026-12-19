@@ -5,6 +5,7 @@ import { randomId, encryptSecret, decryptSecret, sha256Hex } from '../lib/crypto
 import { getOwnedBot } from '../lib/bots';
 import { draftPersona, generateImage, generateText } from '../ai';
 import { setTelegramWebhook, removeTelegramWebhook, getTelegramMe } from '../lib/telegram';
+import { checkAndDeductCredits } from './architect';
 
 function parseConfig(raw: string | null | undefined): BotConfig {
   if (!raw) return { mode: 'ai_chat', commands: [], buttons: [], reference_images: [] };
@@ -60,11 +61,25 @@ export async function handleBots(req: Request, env: Env, path: string): Promise<
 }
 
 async function quickCreate(req: Request, env: Env, userId: string): Promise<Response> {
-  const body = await readJson<{ token?: string; brief?: string; mode?: BotConfig['mode'] }>(req);
+  const body = await readJson<{
+    token?: string;
+    brief?: string;
+    mode?: BotConfig['mode'];
+    tier?: 'chat' | 'image' | 'powerful';
+    external_api_key?: string;
+    duration_hours?: number | null; // null = 24/7 live
+  }>(req);
+
   const token = (body.token ?? '').trim();
   if (!/^\d+:[\w-]{20,}$/.test(token)) {
     throw new HttpError(400, 'That does not look like a Telegram bot token. It looks like 123456789:AAH...');
   }
+
+  const tier: 'chat' | 'image' | 'powerful' =
+    body.tier === 'powerful' ? 'powerful' : body.tier === 'image' ? 'image' : 'chat';
+
+  // Credit (30 total) & Bot Limit (2 chat/image + 1 powerful) check & deduct
+  await checkAndDeductCredits(env, userId, tier);
 
   const tokenHash = await sha256Hex(token);
   const duplicate = await env.DB.prepare('SELECT id FROM bots WHERE telegram_token_hash = ?').bind(tokenHash).first();
@@ -87,7 +102,7 @@ async function quickCreate(req: Request, env: Env, userId: string): Promise<Resp
   );
 
   const defaultConfig: BotConfig = {
-    mode: body.mode || 'hybrid',
+    mode: body.mode || (tier === 'powerful' ? 'strict_utility' : 'hybrid'),
     start_message: persona.greeting,
     fallback_message: `Please tap /start or send a valid command/link to use ${name}.`,
     commands: [],
@@ -98,10 +113,19 @@ async function quickCreate(req: Request, env: Env, userId: string): Promise<Resp
   const id = randomId();
   const webhookSecret = randomId(24);
   const encrypted = await encryptSecret(token, env.ENCRYPTION_KEY);
+  const encryptedExtKey = body.external_api_key?.trim()
+    ? await encryptSecret(body.external_api_key.trim(), env.ENCRYPTION_KEY)
+    : null;
+  const expiresAt =
+    body.duration_hours && body.duration_hours > 0
+      ? Math.floor(Date.now() / 1000) + Math.floor(body.duration_hours * 3600)
+      : null;
+
   await env.DB.prepare(
     `INSERT INTO bots (id, user_id, name, description, system_prompt, model, greeting, is_public,
-       telegram_token_enc, telegram_username, webhook_secret, telegram_token_hash, config_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
+       telegram_token_enc, telegram_username, webhook_secret, telegram_token_hash, config_json,
+       tier, external_api_key, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -116,6 +140,9 @@ async function quickCreate(req: Request, env: Env, userId: string): Promise<Resp
       webhookSecret,
       tokenHash,
       JSON.stringify(defaultConfig),
+      tier,
+      encryptedExtKey,
+      expiresAt,
     )
     .run();
 
@@ -133,14 +160,29 @@ async function listBots(env: Env, userId: string): Promise<Response> {
   const { results } = await env.DB.prepare('SELECT * FROM bots WHERE user_id = ? ORDER BY created_at DESC')
     .bind(userId)
     .all<Bot>();
-  return json({ bots: (results ?? []).map(publicBot) });
+  const userRow = await env.DB.prepare('SELECT credits FROM users WHERE id = ?')
+    .bind(userId)
+    .first<{ credits: number }>();
+  return json({ bots: (results ?? []).map(publicBot), credits: userRow?.credits ?? 30 });
 }
 
 async function createBot(req: Request, env: Env, userId: string): Promise<Response> {
   const body = await readJson<
-    Partial<Omit<Bot, 'is_public'>> & { brief?: string; is_public?: boolean; config?: BotConfig }
+    Partial<Omit<Bot, 'is_public'>> & {
+      brief?: string;
+      is_public?: boolean;
+      config?: BotConfig;
+      tier?: 'chat' | 'image' | 'powerful';
+      external_api_key?: string;
+      duration_hours?: number | null;
+    }
   >(req);
   if (!body.name?.trim()) throw new HttpError(400, 'Name is required');
+
+  const tier: 'chat' | 'image' | 'powerful' =
+    body.tier === 'powerful' ? 'powerful' : body.tier === 'image' ? 'image' : 'chat';
+
+  await checkAndDeductCredits(env, userId, tier);
 
   let systemPrompt = body.system_prompt?.trim();
   let greeting = body.greeting?.trim();
@@ -153,10 +195,18 @@ async function createBot(req: Request, env: Env, userId: string): Promise<Respon
 
   const id = randomId();
   const configJson = body.config ? JSON.stringify(body.config) : JSON.stringify({ mode: 'ai_chat' });
+  const encryptedExtKey = body.external_api_key?.trim()
+    ? await encryptSecret(body.external_api_key.trim(), env.ENCRYPTION_KEY)
+    : null;
+  const expiresAt =
+    body.duration_hours && body.duration_hours > 0
+      ? Math.floor(Date.now() / 1000) + Math.floor(body.duration_hours * 3600)
+      : null;
 
   await env.DB.prepare(
-    `INSERT INTO bots (id, user_id, name, description, system_prompt, model, greeting, is_public, config_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO bots (id, user_id, name, description, system_prompt, model, greeting, is_public, config_json,
+       tier, external_api_key, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -168,6 +218,9 @@ async function createBot(req: Request, env: Env, userId: string): Promise<Respon
       greeting ?? 'Hi! How can I help you today?',
       body.is_public === false ? 0 : 1,
       configJson,
+      tier,
+      encryptedExtKey,
+      expiresAt,
     )
     .run();
 
@@ -200,10 +253,6 @@ async function updateBot(req: Request, env: Env, userId: string, botId: string):
   return json({ bot: publicBot(await getOwnedBot(env, userId, botId)) });
 }
 
-/**
- * POST /api/bots/:id/upload (multipart/form-data)
- * Accepts `file`: image (saved to R2) or text/md/json/csv (appended to bot knowledge_text).
- */
 async function uploadForBot(req: Request, env: Env, userId: string, botId: string): Promise<Response> {
   const bot = await getOwnedBot(env, userId, botId);
   const form = await req.formData();
@@ -226,7 +275,6 @@ async function uploadForBot(req: Request, env: Env, userId: string, botId: strin
     return json({ ok: true, kind: 'image', url: `/media/${key}`, bot: publicBot(await getOwnedBot(env, userId, botId)) });
   }
 
-  // Text / knowledge files (.txt, .md, .json, .csv)
   const text = (await file.text()).slice(0, 8000).trim();
   if (!text) throw new HttpError(400, 'Uploaded file is empty');
   config.knowledge_text = [config.knowledge_text || '', `--- ${file.name} ---\n${text}`]
@@ -240,10 +288,6 @@ async function uploadForBot(req: Request, env: Env, userId: string, botId: strin
   return json({ ok: true, kind: 'text', length: text.length, bot: publicBot(await getOwnedBot(env, userId, botId)) });
 }
 
-/**
- * POST /api/bots/:id/blueprint { prompt }
- * Coding AI: builds structured mode, start_message, fallback_message, commands, and inline buttons.
- */
 async function generateBlueprint(req: Request, env: Env, userId: string, botId: string): Promise<Response> {
   const bot = await getOwnedBot(env, userId, botId);
   const body = await readJson<{ prompt?: string }>(req);
