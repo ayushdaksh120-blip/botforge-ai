@@ -176,12 +176,16 @@ export async function analyzeIdeaWithModel(env: Env, idea: string): Promise<{ an
   const cfg = getAutomationConfig(env as unknown as Record<string, unknown>);
   const prompt = buildCheckerPrompt(idea);
   const inputTokens = estimateTokens(prompt);
-  await guardBudget(env, cfg.models.checker, inputTokens, 400);
+  await guardBudget(env, cfg.models.checker, inputTokens, 220);
   try {
-    const result: any = await env.AI.run(cfg.models.checker as any, {
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: 400,
-    });
+    // Checker must stay snappy: 12s cap, then keyword heuristic fallback.
+    const result: any = await Promise.race([
+      env.AI.run(cfg.models.checker as any, {
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: 220,
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('checker_timeout')), 12000)),
+    ]);
     const text = extractModelText(result);
     const parsed = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] || '{}');
     const fallback = heuristicAnalyzeIdea(idea);
@@ -190,15 +194,22 @@ export async function analyzeIdeaWithModel(env: Env, idea: string): Promise<{ an
           .filter((a: any) => a && typeof a.host === 'string')
           .map((a: any) => ({ name: String(a.name || 'External API'), host: String(a.host), why: String(a.why || '') }))
       : fallback.apis;
+    const needsApi = typeof parsed.needsApi === 'boolean' ? parsed.needsApi : fallback.needsApi;
     const analysis: IdeaAnalysis = {
-      needsApi: typeof parsed.needsApi === 'boolean' ? parsed.needsApi : apis.length > 0,
+      needsApi,
       apis,
       missingInputs: Array.isArray(parsed.missingInputs) && parsed.missingInputs.length
         ? parsed.missingInputs.map(String)
         : fallback.missingInputs,
       summary: String(parsed.summary || fallback.summary),
       source: cfg.models.checker,
-      botTier: ['chat', 'image', 'powerful'].includes(parsed.botTier) ? parsed.botTier : fallback.botTier,
+      botTier: needsApi
+        ? 'powerful'
+        : ['chat', 'image'].includes(parsed.botTier)
+          ? parsed.botTier
+          : fallback.botTier === 'powerful'
+            ? 'chat'
+            : fallback.botTier,
     };
     const costUsd = estimateCostUsd(cfg.models.checker, inputTokens, estimateTokens(text));
     await recordSpend(env, costUsd);
@@ -218,7 +229,7 @@ export interface GeneratedCode {
   costUsd: number;
 }
 
-/** Coding agent: DeepSeek first, Llama 3.3 fallback, budget-guarded. */
+/** Coding agent: Qwen2.5 Coder first (free plan), Llama 3.3 fallback, budget-guarded. */
 export async function generateCodeWithModel(
   env: Env,
   opts: { idea: string; analysis: IdeaAnalysis; imageSummary?: string; botName?: string },

@@ -25,9 +25,11 @@ test('budget guard blocks spend that crosses $4.50', () => {
   assert.equal(r.reason, 'monthly_budget_stop');
 });
 
-test('one DeepSeek Flash bot generation costs about half a cent', () => {
-  const cost = estimateCostUsd('@cf/deepseek-ai/deepseek-v4.1-flash-1214', 3000, 4000);
+test('one Qwen Coder bot generation costs about half a cent', () => {
+  const cost = estimateCostUsd('@cf/qwen/qwen2.5-coder-32b-instruct', 3000, 4000);
   assert.ok(cost > 0.004 && cost < 0.008, `cost was ${cost}`);
+  const checker = estimateCostUsd('@cf/meta/llama-4-scout-17b-16e-instruct', 500, 200);
+  assert.ok(checker < 0.001, `checker cost was ${checker}`);
 });
 
 test('credit math: generation and deploy costs', () => {
@@ -111,4 +113,37 @@ test('heuristic checker detects weather API need', () => {
   assert.equal(r.needsApi, true);
   assert.equal(r.apis[0].host, 'api.openweathermap.org');
   assert.equal(heuristicAnalyzeIdea('friendly study tutor').needsApi, false);
+});
+
+test('analysis-approved API hosts pass scan even with secret mentions', () => {
+  const code = `export default { async fetch(request, env) {
+    const key = env.USER_API_KEY;
+    const r = await fetch('https://api.quotable.io/random', { headers: { 'x-api-key': key } });
+    await fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', { method: 'POST' });
+    return new Response('ok');
+  } };`;
+  const allow = ['api.telegram.org', 'api.quotable.io'];
+  assert.equal(scanGeneratedCode(code, allow).ok, true);
+  // Same code without the analysis approval is still blocked.
+  const blocked = scanGeneratedCode(code);
+  assert.equal(blocked.ok, false);
+  assert.ok(blocked.findings.some((f) => f.id === 'possible_secret_exfiltration'));
+});
+
+test('env used without handler parameter is blocked', () => {
+  const bad = `export default { async fetch(request) {
+    return fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN);
+  } };`;
+  const r = scanGeneratedCode(bad);
+  assert.equal(r.ok, false);
+  assert.ok(r.findings.some((f) => f.id === 'env_not_defined'));
+});
+
+test('heuristic checker: quote/joke bots need no API key', () => {
+  const quote = heuristicAnalyzeIdea('daily motivational quote bot');
+  assert.equal(quote.needsApi, false);
+  assert.equal(quote.apis[0].host, 'api.quotable.io');
+  const joke = heuristicAnalyzeIdea('funny joke bot for my group');
+  assert.equal(joke.needsApi, false);
+  assert.ok(joke.apis.length > 0);
 });

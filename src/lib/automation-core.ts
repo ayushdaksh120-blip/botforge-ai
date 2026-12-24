@@ -2,9 +2,13 @@
 // checker heuristics and deploy planning. No DB or network access here, so
 // this file is unit-testable in Node (see test/automation.test.mjs).
 
+// Free-plan defaults, verified on the preview Worker (2026-12-24):
+// DeepSeek V4 Flash needs Workers Paid, and Llama 3.1 8B fp8 / DeepSeek R1
+// distill are deprecated, so the coder is Qwen2.5 Coder 32B and the checker
+// is Llama 4 Scout. Both run inside the free daily neuron allowance.
 export const DEFAULT_MODELS = {
-  checker: '@cf/meta/llama-3.1-8b-instruct-fp8',
-  coder: '@cf/deepseek-ai/deepseek-v4.1-flash-1214',
+  checker: '@cf/meta/llama-4-scout-17b-16e-instruct',
+  coder: '@cf/qwen/qwen2.5-coder-32b-instruct',
   coderFallback: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
   vision: '',
 };
@@ -33,7 +37,9 @@ export function getAutomationConfig(env: Record<string, unknown> = {}): Automati
 
 // Cloudflare Workers AI list prices, USD per 1M tokens (after free neurons).
 export const MODEL_PRICES_USD_PER_M: Record<string, { input: number; output: number }> = {
-  '@cf/meta/llama-3.1-8b-instruct-fp8': { input: 0.152, output: 0.287 },
+  '@cf/meta/llama-4-scout-17b-16e-instruct': { input: 0.27, output: 0.85 },
+  '@cf/qwen/qwen2.5-coder-32b-instruct': { input: 0.66, output: 1.0 },
+  // Paid-plan only (403 on Workers Free); kept so a paid upgrade just works.
   '@cf/deepseek-ai/deepseek-v4.1-flash-1214': { input: 0.3, output: 1.2 },
   '@cf/deepseek-ai/deepseek-v4.1-flash-1017': { input: 0.3, output: 1.2 },
   '@cf/meta/llama-3.3-70b-instruct-fp8-fast': { input: 0.293, output: 2.253 },
@@ -222,10 +228,23 @@ export function scanGeneratedCode(code = '', fetchAllowlist: string[] = DEFAULT_
       findings.push({ id: 'fetch_host_not_allowlisted', host, message: `fetch to ${host} is not allowlisted` });
     }
   }
+  // Exfiltration = secret mentioned + fetch to a host the checker did NOT
+  // approve. Analysis-approved API hosts (quote/joke/weather APIs) are in
+  // the allowlist, so using them with the user's own key is fine.
   const sendsSecret = /(token|secret|api[_-]?key|password)/i.test(code) && /fetch\s*\(/.test(code);
-  const onlyTelegram = hosts.every((h) => h === 'api.telegram.org');
-  if (sendsSecret && !onlyTelegram) {
-    findings.push({ id: 'possible_secret_exfiltration', message: 'code mentions a secret/token and fetches a non-Telegram host' });
+  const allHostsApproved = hosts.every((h) => allow.includes(h));
+  if (sendsSecret && !allHostsApproved) {
+    findings.push({ id: 'possible_secret_exfiltration', message: 'code mentions a secret/token and fetches a host that was not approved in analysis' });
+  }
+  // Generated code sometimes reads env.X without env being a handler param.
+  const usesEnv = /\benv\s*\./.test(code);
+  const envDefined =
+    /(?:async\s+)?fetch\s*\(\s*[\w$]+\s*,\s*env\b/.test(code) ||
+    /fetch\s*:\s*(?:async\s*)?\([^)]*\benv\b/.test(code) ||
+    /\{[^}]*\benv\b[^}]*\}\s*=/.test(code) ||
+    /(?:const|let|var)\s+env\b/.test(code);
+  if (usesEnv && !envDefined) {
+    findings.push({ id: 'env_not_defined', message: 'code reads env.* but env is not a fetch handler parameter' });
   }
   return { ok: findings.length === 0, findings };
 }
@@ -252,8 +271,13 @@ export interface IdeaAnalysis {
 export function buildCheckerPrompt(idea: string): string {
   return [
     'You are a product checker for a Telegram bot builder.',
-    'Decide if building this bot needs an external API key from the user',
-    '(for example weather, payments, crypto prices, maps, social downloaders).',
+    'Decide if building this bot needs an external API KEY from the user.',
+    'needsApi=true ONLY when the bot cannot work at all without a key the user',
+    'must supply (for example weather data, payments, live crypto/stock prices, maps).',
+    'If a free no-key public API can do it (quotes, jokes, facts, memes), set',
+    'needsApi=false, still list that API in "apis" with its host, and say in the',
+    'summary that a free API will be used and no key is needed.',
+    'Chat, study, fitness, writing and roleplay bots need no API: needsApi=false, apis=[].',
     'A Telegram bot token is always needed later; do not count it here.',
     'Reply with JSON only: {"needsApi": true/false, "apis": [{"name": "...", "host": "api.example.com", "why": "..."}],',
     '"missingInputs": ["things to ask the user"], "summary": "one line", "botTier": "chat"|"image"|"powerful"}',
@@ -275,12 +299,25 @@ export function heuristicAnalyzeIdea(idea = ''): IdeaAnalysis {
   const apis = known
     .filter((k) => k.words.some((w) => text.includes(w)))
     .map(({ name, host }) => ({ name, host, why: 'detected from idea keywords' }));
+  // Free no-key APIs: list the host for the code allowlist, but never demand a key.
+  const freeApis = [
+    { words: ['quote', 'motivational'], name: 'Free quotes API', host: 'api.quotable.io' },
+    { words: ['joke', 'funny'], name: 'Free jokes API', host: 'official-joke-api.appspot.com' },
+    { words: ['fact', 'trivia'], name: 'Free facts API', host: 'uselessfacts.jsph.pl' },
+  ]
+    .filter((k) => k.words.some((w) => text.includes(w)))
+    .map(({ name, host }) => ({ name, host, why: 'free API, no key needed' }));
+  const allApis = apis.length ? apis : freeApis;
   const image = /(image|photo|picture|avatar|draw)/.test(text);
   return {
     needsApi: apis.length > 0,
-    apis,
+    apis: allApis,
     missingInputs: ['Telegram bot token (from @BotFather)'],
-    summary: apis.length ? 'External API needed.' : 'No external API needed.',
+    summary: apis.length
+      ? 'External API key needed.'
+      : freeApis.length
+        ? 'A free API will be used; no key needed.'
+        : 'No external API needed.',
     source: 'heuristic',
     botTier: apis.length ? 'powerful' : image ? 'image' : 'chat',
   };
@@ -294,8 +331,10 @@ export function buildCodingPrompt(opts: {
 }): string {
   const apiHosts = (opts.analysis?.apis || []).map((a) => a.host).filter(Boolean);
   return [
-    'Write ONE complete Cloudflare Worker (ES module, export default { fetch })',
-    'that works as a Telegram bot via webhook.',
+    'Write ONE complete Cloudflare Worker (ES module) that works as a Telegram bot via webhook.',
+    'Use EXACTLY this shape so env is defined:',
+    'export default { async fetch(request, env, ctx) { /* your code, env is available here */ } };',
+    'Never use env outside that handler and never leave env undefined.',
     '',
     'Hard rules:',
     '- Read the Telegram token from env.TELEGRAM_BOT_TOKEN. Never hardcode secrets.',

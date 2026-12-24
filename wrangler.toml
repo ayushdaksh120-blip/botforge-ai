@@ -35,8 +35,8 @@ PUBLIC_BASE_URL = "https://botforge-ai.ayushdaksh120.workers.dev"
 # From Google Cloud Console (OAuth client ID). Leave empty to hide "Continue with Google".
 GOOGLE_CLIENT_ID = ""
 # Full-auto builder models + hard monthly budget cap (USD)
-CHECKER_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8"
-CODER_MODEL = "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
+CHECKER_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
+CODER_MODEL = "@cf/qwen/qwen2.5-coder-32b-instruct"
 CODER_FALLBACK_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 VISION_MODEL = ""
 MONTHLY_CAP_USD = "5"

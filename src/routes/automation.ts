@@ -2,7 +2,7 @@
 //   POST /api/automation/analyze    idea -> API-needed check + build row
 //   POST /api/automation/secrets    secure API-key intake (encrypted)
 //   POST /api/automation/uploads    example image -> safety check -> quarantine
-//   POST /api/automation/generate   DeepSeek coding agent + code safety scan
+//   POST /api/automation/generate   Qwen Coder coding agent + code safety scan
 //   POST /api/automation/deploy     create bot + Telegram webhook, 7d/30d/24-7
 //   GET  /api/automation/credits    balance, ledger, budget, subscription
 //   POST /api/automation/subscribe  Razorpay-ready stub (no payment taken)
