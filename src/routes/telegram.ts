@@ -8,6 +8,7 @@ import {
   sendTelegramPhoto,
   sendTelegramChatAction,
   answerTelegramCallback,
+  getTelegramChatMemberStatus,
   type TgInlineButton,
 } from '../lib/telegram';
 
@@ -17,7 +18,7 @@ interface TgUpdate {
     text?: string;
     caption?: string;
     photo?: Array<{ file_id: string }>;
-    from?: { is_bot?: boolean; first_name?: string };
+    from?: { id: number; is_bot?: boolean; first_name?: string };
   };
   callback_query?: {
     id: string;
@@ -97,10 +98,38 @@ async function handleImageCommand(env: Env, token: string, chatId: number, promp
   await sendTelegramPhoto(token, chatId, bytes, `✨ ${prompt.slice(0, 120)}`);
 }
 
-async function processBotTurn(env: Env, bot: Bot, token: string, chatId: number, input: string) {
+async function processBotTurn(env: Env, bot: Bot, token: string, chatId: number, input: string, userId?: number) {
   const trimmed = input.trim();
   const lower = trimmed.toLowerCase();
   const cfg = getConfig(bot);
+
+  // Force-subscribe gate: user must join the channel before using the bot.
+  const fs = cfg.force_subscribe;
+  if (fs?.enabled && fs.channel && userId) {
+    let joined = true;
+    try {
+      const status = await getTelegramChatMemberStatus(token, fs.channel, userId);
+      joined = ['member', 'administrator', 'creator'].includes(status);
+    } catch {
+      joined = true; // fail open if bot is not admin in the channel yet
+    }
+    if (!joined) {
+      await sendTelegramMessage(
+        token,
+        chatId,
+        `🔒 Please join our channel first to use this bot:\n${fs.url || 'https://t.me/' + fs.channel.replace('@', '')}\n\nAfter joining, tap the button below.`,
+        [
+          [{ text: '📢 Join Channel', url: fs.url || 'https://t.me/' + fs.channel.replace('@', '') }],
+          [{ text: '✅ Joined / Check again', callback_data: 'check_joined' }],
+        ],
+      );
+      return;
+    }
+    if (trimmed === '__check_joined__') {
+      await sendTelegramMessage(token, chatId, `✅ Thanks for joining! Send /start to use ${bot.name}.`);
+      return;
+    }
+  }
   const customButtons = toTgButtons(cfg);
 
   // 1. /start command (uses custom start_message + custom buttons)
@@ -188,9 +217,13 @@ export async function handleTelegramWebhook(req: Request, env: Env, botId: strin
         await sendTelegramMessage(token, chatId, '✅ Session reset!');
         return;
       }
+      if (data === 'check_joined') {
+        await processBotTurn(env, bot, token, chatId, '__check_joined__', cq.from.id);
+        return;
+      }
       if (data.startsWith('act:')) {
         await sendTelegramChatAction(token, chatId, 'typing');
-        await processBotTurn(env, bot, token, chatId, data.slice(4));
+        await processBotTurn(env, bot, token, chatId, data.slice(4), cq.from.id);
       }
     })();
     (req as any).__waitUntil?.(work);
@@ -207,7 +240,7 @@ export async function handleTelegramWebhook(req: Request, env: Env, botId: strin
   const work = (async () => {
     try {
       await sendTelegramChatAction(token, chatId, 'typing');
-      await processBotTurn(env, bot, token, chatId, incomingText);
+      await processBotTurn(env, bot, token, chatId, incomingText, msg.from?.id);
     } catch (err) {
       console.error('telegram reply failed', err);
       await sendTelegramMessage(token, chatId, '⚠️ Temporary error — please try again.').catch(() => undefined);

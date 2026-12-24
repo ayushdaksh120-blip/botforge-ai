@@ -29,7 +29,7 @@ bucket_name = "botforge-media"
 # Non-secret settings. Secrets go in `wrangler secret put` (see README).
 [vars]
 APP_NAME = "BotForge AI"
-DEFAULT_CHAT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+DEFAULT_CHAT_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
 IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell"
 PUBLIC_BASE_URL = "https://botforge-ai.ayushdaksh120.workers.dev"
 # From Google Cloud Console (OAuth client ID). Leave empty to hide "Continue with Google".
@@ -37,7 +37,7 @@ GOOGLE_CLIENT_ID = ""
 # Full-auto builder models + hard monthly budget cap (USD)
 CHECKER_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
 CODER_MODEL = "@cf/qwen/qwen2.5-coder-32b-instruct"
-CODER_FALLBACK_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+CODER_FALLBACK_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
 VISION_MODEL = ""
 MONTHLY_CAP_USD = "5"
 BUDGET_STOP_AT_USD = "4.5"

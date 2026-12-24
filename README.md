@@ -174,7 +174,7 @@ CORS is open on `/c/*`, so the call works from any origin.
 
 ## Notes on AI models
 
-- Text models run on Workers AI. The defaults are `@cf/meta/llama-3.1-8b-instruct`, and you can pick the larger `@cf/meta/llama-3.3-70b-instruct-fp8-fast` per bot. Check the Workers AI model catalog for current options. Edit the list in `public/index.html` to add more.
+- Text models run on Workers AI. The default chat model is `@cf/meta/llama-4-scout-17b-16e-instruct`; per bot you can pick Qwen2.5 Coder 32B or Mistral Small 3.1. Edit the list in `public/index.html` to add more.
 - Image generation uses `@cf/black-forest-labs/flux-1-schnell`, set by `IMAGE_MODEL` in `wrangler.toml`.
 - Costs are billed by Cloudflare through Workers AI neurons. Watch usage in the dashboard.
 
@@ -198,24 +198,40 @@ CORS is open on `/c/*`, so the call works from any origin.
 
 ## Full-auto builder (automation)
 
-Studio's new-bot wizard now runs: idea → checker model
-(`CHECKER_MODEL`, default Llama 4 Scout) decides if an external API *key* is
-needed (free no-key APIs like quotes/jokes do not count) →
-if yes, the user pastes the key into a secure form (AES-GCM encrypted in
+Studio's new-bot wizard runs: idea + language choice (**Python** for Termux,
+recommended; **Java** for Termux; **JavaScript** hosted on BotForge) +
+optional **force-subscribe** (channel link asked only if enabled) → checker
+model (`CHECKER_MODEL`, default Llama 4 Scout) decides if an external API
+*key* is needed (free no-key APIs like quotes/jokes do not count) → if yes,
+the user pastes the key into a secure form (AES-GCM encrypted in
 `user_secrets`, never returned) → optional example image is safety-checked
 (magic bytes, type match, SVG blocked, 5 MB max) and stored in R2
 `quarantine/` until vision moderation (`VISION_MODEL`) or manual review
-approves it → Qwen Coder coding agent (`CODER_MODEL`, default
-`@cf/qwen/qwen2.5-coder-32b-instruct`, Llama 3.3 fallback) generates bot
-code, which must pass a static safety scan → deploy to Telegram for 7/30 days
-or 24/7. The hourly cron expires fixed-time bots and debits daily deploy
-credits (fixed 2/day, 24/7 5/day); at zero credits bots pause, never delete.
+approves it → **Qwen2.5 Coder** coding agent (`CODER_MODEL`, default
+`@cf/qwen/qwen2.5-coder-32b-instruct`, Mistral Small 3.1 fallback) generates
+a professional multi-file project, which must pass a static safety scan
+(per-language rules: no `os.system`/`subprocess`/`eval` in Python, no
+`Runtime.exec`/`ProcessBuilder`/reflection in Java, no hardcoded bot token —
+token and `FORCE_SUB_CHANNEL` always come from env/config).
 
-Models are free-plan defaults, verified on a preview Worker: DeepSeek V4
-Flash needs Workers Paid (403 on Free) and Llama 3.1 8B fp8 is deprecated.
-Qwen2.5 Coder is $0.66/$1.00 per 1M in/out tokens and Llama 4 Scout
-$0.27/$0.85, so one bot generation (~3k in + 4k out) costs ~$0.006 and the
-free 10,000 neurons/day covers roughly 15+ generations a day at $0.
+Force-subscribe bots check membership with `getChatMember` before answering,
+show Join Channel + "✅ Joined / Check again" buttons, and re-check on the
+callback. The bot must be an admin in the channel.
+
+Hosting is honest per language: JavaScript deploys on BotForge for 7/30 days
+or 24/7 (hourly cron expires fixed-time bots and debits daily deploy
+credits — fixed 2/day, 24/7 5/day; at zero credits bots pause, never
+delete). Python/Java projects are downloaded as a ZIP (`bot.py` /
+`src/main/java/Main.java`, `requirements.txt` / `pom.xml`, `.env.example`,
+Termux `README.md`) and run by the user in Termux/VPS; the token is verified
+via `getMe` if provided and no daily hosting credits are charged. Python
+uses python-telegram-bot v21+ (async, polling, inline keyboards — simplest
+professional stack for Termux).
+
+Models are free-plan defaults, verified on a preview Worker. Qwen2.5 Coder
+is $0.66/$1.00 per 1M in/out tokens, Llama 4 Scout $0.27/$0.85 and Mistral
+Small 3.1 $0.351/$0.555, so one bot generation costs well under a cent and
+the free 10,000 neurons/day covers many generations a day at $0.
 
 Budget: model spend is tracked per month in `budget_usage` and free
 generation hard-stops at `BUDGET_STOP_AT_USD` (default $4.50) so the
@@ -225,11 +241,16 @@ Subscription plans (₹199/500 credits, ₹499/1500) are Razorpay-ready stubs �
 set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`
 secrets and wire checkout/webhook before taking payments.
 
-Note: generated code is saved on the build (`bot_builds.generated_code`) for
-review and a future isolated-Worker deploy; the live bot runs on the existing
-BotForge persona/config runtime. It is never eval'd inside this Worker.
+Note: generated code is saved on the build (`bot_builds.generated_code` +
+`generated_files_json`) for review/download; hosted JavaScript bots run on
+the existing BotForge persona/config runtime (with force-subscribe enforced
+in the webhook). Generated code is never eval'd inside this Worker.
 
-Apply `migrations/0003_automation.sql` before deploying this branch
+Apply `migrations/0003_automation.sql` and
+`migrations/0004_professional_bots.sql` before deploying
 (`npm run db:migrate:remote`). The Worker also creates the same tables and
-any missing legacy columns (`users.credits`, `bots.tier`, …) at runtime, so
-it is safe on databases where those were added manually.
+any missing columns at runtime, so it is safe on databases where those were
+added manually. When deploying, update Worker vars too:
+`DEFAULT_CHAT_MODEL=@cf/meta/llama-4-scout-17b-16e-instruct`,
+`CODER_MODEL=@cf/qwen/qwen2.5-coder-32b-instruct`,
+`CODER_FALLBACK_MODEL=@cf/mistralai/mistral-small-3.1-24b-instruct`.

@@ -12,7 +12,10 @@ import {
   heuristicAnalyzeIdea,
   buildCheckerPrompt,
   buildCodingPrompt,
-  scanGeneratedCode,
+  parseGeneratedFiles,
+  scanGeneratedFiles,
+  type BuildOptions,
+  type GeneratedFile,
   DEFAULT_FETCH_ALLOWLIST,
   type IdeaAnalysis,
 } from './automation-core';
@@ -77,6 +80,9 @@ export function ensureAutomationSchema(env: Env): Promise<void> {
       await addColumn('bots', 'tier', "tier TEXT NOT NULL DEFAULT 'chat'");
       await addColumn('bots', 'external_api_key', 'external_api_key TEXT');
       await addColumn('bots', 'expires_at', 'expires_at INTEGER');
+      await addColumn('bot_builds', 'language', "language TEXT NOT NULL DEFAULT 'python'");
+      await addColumn('bot_builds', 'build_config_json', 'build_config_json TEXT');
+      await addColumn('bot_builds', 'generated_files_json', 'generated_files_json TEXT');
     })().catch((err) => {
       schemaReady = null; // allow retry on next request
       throw err;
@@ -222,22 +228,24 @@ export async function analyzeIdeaWithModel(env: Env, idea: string): Promise<{ an
 
 export interface GeneratedCode {
   code: string;
+  files: GeneratedFile[];
   model: string;
-  scan: ReturnType<typeof scanGeneratedCode>;
+  scan: ReturnType<typeof scanGeneratedFiles>;
   inputTokens: number;
   outputTokens: number;
   costUsd: number;
 }
 
-/** Coding agent: Qwen2.5 Coder first (free plan), Llama 3.3 fallback, budget-guarded. */
+/** Coding agent: Qwen2.5 Coder first (free plan), Mistral Small fallback, budget-guarded. */
 export async function generateCodeWithModel(
   env: Env,
-  opts: { idea: string; analysis: IdeaAnalysis; imageSummary?: string; botName?: string },
+  opts: { idea: string; analysis: IdeaAnalysis; imageSummary?: string; botName?: string; build?: BuildOptions },
 ): Promise<GeneratedCode> {
   const cfg = getAutomationConfig(env as unknown as Record<string, unknown>);
-  const prompt = buildCodingPrompt(opts);
+  const build: BuildOptions = opts.build || { language: 'python', forceSubscribe: false, forceSubChannel: null, forceSubUrl: null };
+  const prompt = buildCodingPrompt({ ...opts, language: build.language, forceSubscribe: build.forceSubscribe, forceSubChannel: build.forceSubChannel });
   const inputTokens = estimateTokens(prompt);
-  const maxOutputTokens = 4000;
+  const maxOutputTokens = 6000;
   await guardBudget(env, cfg.models.coder, inputTokens, maxOutputTokens);
 
   let lastError: unknown = null;
@@ -247,19 +255,20 @@ export async function generateCodeWithModel(
         messages: [{ role: 'user', content: prompt }],
         max_tokens: maxOutputTokens,
       });
-      const code = extractModelText(result)
-        .replace(/^```(?:js|javascript|ts|typescript)?\n?/i, '')
-        .replace(/```\s*$/g, '')
-        .trim();
-      if (!code) throw new Error('empty model response');
-      const outputTokens = estimateTokens(code);
+      const raw = extractModelText(result).trim();
+      if (!raw) throw new Error('empty model response');
+      const files = parseGeneratedFiles(raw, build, opts.botName);
+      const mainExt = build.language === 'python' ? '.py' : build.language === 'java' ? '.java' : '.js';
+      const code = files.find((f) => f.path.endsWith(mainExt))?.content || files[0]?.content || '';
+      const outputTokens = estimateTokens(raw);
       const costUsd = estimateCostUsd(model, inputTokens, outputTokens);
       await recordSpend(env, costUsd);
-      const scan = scanGeneratedCode(code, [
-        ...DEFAULT_FETCH_ALLOWLIST,
-        ...opts.analysis.apis.map((a) => a.host).filter(Boolean),
-      ]);
-      return { code, model, scan, inputTokens, outputTokens, costUsd };
+      const scan = scanGeneratedFiles(
+        files,
+        [...DEFAULT_FETCH_ALLOWLIST, ...opts.analysis.apis.map((a) => a.host).filter(Boolean)],
+        { language: build.language, forceSubscribe: build.forceSubscribe },
+      );
+      return { code, files, model, scan, inputTokens, outputTokens, costUsd };
     } catch (err) {
       lastError = err;
     }
