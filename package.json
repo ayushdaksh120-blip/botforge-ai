@@ -9,7 +9,8 @@
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
     "db:migrate:local": "wrangler d1 migrations apply botforge-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply botforge-db --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply botforge-db --remote",
+    "test": "tsc src/lib/automation-core.ts --outDir .test-build --module es2022 --target es2022 --skipLibCheck && node --test test/automation.test.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250101.0",

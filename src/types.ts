@@ -8,6 +8,14 @@ export interface Env {
   PUBLIC_BASE_URL: string;
   DEFAULT_CHAT_MODEL: string;
   IMAGE_MODEL: string;
+  // Automation (optional vars in wrangler.toml)
+  CHECKER_MODEL?: string;
+  CODER_MODEL?: string;
+  CODER_FALLBACK_MODEL?: string;
+  VISION_MODEL?: string;
+  MONTHLY_CAP_USD?: string;
+  BUDGET_STOP_AT_USD?: string;
+  MAX_IMAGE_BYTES?: string;
 
   // secrets (wrangler secret put / .dev.vars)
   JWT_SECRET: string;
@@ -57,6 +65,9 @@ export interface Bot {
   webhook_secret: string | null;
   telegram_token_hash: string | null;
   config_json: string | null;
+  tier?: string | null;
+  external_api_key?: string | null;
+  expires_at?: number | null;
   created_at: number;
   updated_at: number;
 }
@@ -69,6 +80,9 @@ export function publicBot(b: Bot) {
       config = { mode: 'ai_chat', ...JSON.parse(b.config_json) };
     } catch {}
   }
+  // Never leak owner-only config (uploaded knowledge / reference images)
+  // or the system prompt through public endpoints.
+  const { knowledge_text: _knowledge, reference_images: _refs, ...publicConfig } = config;
   return {
     id: b.id,
     name: b.name,
@@ -79,8 +93,21 @@ export function publicBot(b: Bot) {
     is_public: !!b.is_public,
     telegram_username: b.telegram_username,
     telegram_connected: !!b.telegram_token_enc,
-    config,
+    config: publicConfig,
+    tier: b.tier ?? 'chat',
+    expires_at: b.expires_at ?? null,
     created_at: b.created_at,
     updated_at: b.updated_at,
   };
+}
+
+/** Owner view: public fields plus system prompt and full config. Auth-only. */
+export function ownerBot(b: Bot) {
+  let config: BotConfig = { mode: 'ai_chat' };
+  if (b.config_json) {
+    try {
+      config = { mode: 'ai_chat', ...JSON.parse(b.config_json) };
+    } catch {}
+  }
+  return { ...publicBot(b), system_prompt: b.system_prompt, config };
 }
