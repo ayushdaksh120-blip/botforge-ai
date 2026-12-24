@@ -436,6 +436,13 @@
     .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #ffffff; color: #070809; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 60; opacity: 0; pointer-events: none; transition: opacity .2s; }
     .toast.show { opacity: 1; }
 
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: grid; place-items: center; z-index: 80; padding: 16px; }
+    .modal-card { width: min(560px, 100%); background: var(--bg-card); border: 1px solid var(--line-strong); border-radius: var(--radius-card); padding: 26px; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+    .plan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+    @media (max-width: 560px) { .plan-grid { grid-template-columns: 1fr; } }
+    .plan-card { border: 1px solid var(--line); border-radius: 14px; padding: 18px; background: var(--bg-elev); }
+    .plan-card .price { font-family: var(--font-head); font-size: 28px; font-weight: 800; }
+    .code-preview { max-height: 300px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
     [hidden] { display: none !important; }
     @media (max-width: 860px) {
       .app { grid-template-columns: 1fr; }
@@ -470,6 +477,7 @@
 
   <main id="view"></main>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="sub-modal" hidden></div>
 
 <script>
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -514,6 +522,44 @@ function toast(text) {
   toast._t = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
+function showSubscriptionModal(message) {
+  const modal = $('#sub-modal');
+  modal.hidden = false;
+  modal.innerHTML = `<div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Subscription plans">
+    <div class="modal-card">
+      <div class="eyebrow">CREDITS FINISHED</div>
+      <h3 style="margin:0 0 6px;font-size:22px">Subscribe to keep your bots running</h3>
+      <p class="muted" style="margin:0">${esc(message || 'Your bots are paused, not deleted. Pick a plan to top up credits.')}</p>
+      <div class="plan-grid">
+        <div class="plan-card"><div class="eyebrow">STARTER</div><div class="price">₹199<span class="muted" style="font-size:13px">/month</span></div><p class="muted">500 credits/month</p><button class="btn btn-white btn-block" data-plan="starter">Choose Starter</button></div>
+        <div class="plan-card"><div class="eyebrow">PRO</div><div class="price">₹499<span class="muted" style="font-size:13px">/month</span></div><p class="muted">1500 credits/month</p><button class="btn btn-white btn-block" data-plan="pro">Choose Pro</button></div>
+      </div>
+      <div class="msg-error" id="sub-error" role="alert"></div>
+      <button class="btn btn-glass btn-block" id="sub-close">Maybe later</button>
+    </div></div>`;
+  $('#sub-close').onclick = () => { modal.hidden = true; modal.innerHTML = ''; };
+  modal.querySelectorAll('[data-plan]').forEach((btn) => {
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        const data = await api('/api/automation/subscribe', { method: 'POST', body: { plan_id: btn.dataset.plan } });
+        toast(data.message || 'Subscription recorded.');
+        modal.hidden = true; modal.innerHTML = '';
+      } catch (ex) { $('#sub-error').textContent = ex.message; btn.disabled = false; }
+    };
+  });
+}
+
+async function refreshCredits() {
+  try {
+    const data = await api('/api/automation/credits');
+    userCredits = data.credits ?? userCredits;
+    const badge = $('#credits-badge');
+    if (badge) badge.textContent = '💎 ' + userCredits + ' Credits';
+    return data;
+  } catch { return null; }
+}
+
 async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   if (token) headers.Authorization = 'Bearer ' + token;
@@ -524,7 +570,7 @@ async function api(path, options = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && token) { signOut(false); throw new Error('Session expired. Please log in again.'); }
-  if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+  if (!res.ok) { const e = new Error(data.error || 'Something went wrong. Please try again.'); e.status = res.status; e.data = data; throw e; }
   return data;
 }
 
@@ -655,7 +701,7 @@ function viewLanding() {
       </div>
       <h3 style="font-size:17px;margin-bottom:6px">${esc(t.name)}</h3>
       <p style="font-size:13.5px;color:var(--ink-muted);margin-bottom:18px">${esc(t.brief)}</p>
-      <a href="${token ? '#/app/new?tpl=' + i : '#/signup'}" class="btn btn-glass btn-sm btn-block">Use this template →</a>
+      <a href="${token ? '#/app/new?tpl=' + i : '#/signup?tpl=' + i}" class="btn btn-glass btn-sm btn-block">Use this template →</a>
     </article>`).join('');
 
   $('#view').innerHTML = `
@@ -848,6 +894,8 @@ async function loadGoogleButton() {
 
 function viewAuth(mode) {
   const isSignup = mode === 'signup';
+  const tplParam = hashParams().get('tpl');
+  if (tplParam !== null) { try { sessionStorage.setItem('bf_tpl', tplParam); } catch {} }
   $('#view').innerHTML = `
     <div class="auth-wrap">
       <div class="auth-card">
@@ -870,7 +918,7 @@ function viewAuth(mode) {
           <button type="submit" class="btn btn-white btn-block" id="a-submit"><span id="a-label">${isSignup ? 'Create account' : 'Log in'}</span></button>
         </form>
         <div class="switch">
-          ${isSignup ? `Already have an account? <a href="#/login">Log in</a>` : `New to BotForge? <a href="#/signup">Create an account</a>`}
+          ${isSignup ? `Already have an account? <a href="#/login${tplParam !== null ? '?tpl=' + encodeURIComponent(tplParam) : ''}">Log in</a>` : `New to BotForge? <a href="#/signup${tplParam !== null ? '?tpl=' + encodeURIComponent(tplParam) : ''}">Create an account</a>`}
         </div>
       </div>
     </div>`;
@@ -894,7 +942,9 @@ function viewAuth(mode) {
       const data = await api(isSignup ? '/api/auth/signup' : '/api/auth/login', { method: 'POST', body: { email, password } });
       token = data.token; user = data.user;
       try { localStorage.setItem('bf_token', token); localStorage.setItem('bf_email', user.email); } catch {}
-      setNav(); toast(isSignup ? 'Account created!' : 'Welcome back!'); location.hash = '#/app';
+      setNav(); toast(isSignup ? 'Account created!' : 'Welcome back!');
+      let savedTpl = null; try { savedTpl = sessionStorage.getItem('bf_tpl'); sessionStorage.removeItem('bf_tpl'); } catch {}
+      location.hash = savedTpl !== null ? '#/app/new?tpl=' + encodeURIComponent(savedTpl) : '#/app';
     } catch (ex) { err.textContent = ex.message; btn.disabled = false; label.textContent = isSignup ? 'Create account' : 'Log in'; }
   };
 }
@@ -905,6 +955,7 @@ async function viewDashboard(botId) {
     const data = await api('/api/bots');
     bots = data.bots;
     userCredits = data.credits ?? 30;
+    refreshCredits();
   } catch (e) {
     $('#main').innerHTML = `<div class="empty"><h3>Couldn't load your bots</h3><p>${esc(e.message)}</p></div>`;
     return;
@@ -943,7 +994,11 @@ function renderSidebar(activeId) {
     side.insertBefore(wrap, list);
   }
   const foot = document.createElement('div'); foot.className = 'side-foot';
-  foot.innerHTML = `<div class="mono muted" style="font-size:11.5px;padding:0 8px;overflow:hidden;text-overflow:ellipsis">${esc(user?.email || localStorage.getItem('bf_email') || '')}</div>`;
+  foot.innerHTML = `<div style="padding:0 8px"><div class="badge ok" id="credits-badge">💎 ${userCredits} Credits</div>
+    <button class="btn btn-glass btn-sm btn-block" id="btn-subscribe" style="margin:8px 0">Subscription plans</button>
+    <div class="mono muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis">${esc(user?.email || localStorage.getItem('bf_email') || '')}</div></div>`;
+  const subBtn = foot.querySelector('#btn-subscribe');
+  if (subBtn) subBtn.onclick = () => showSubscriptionModal('Top up credits any time. Bots pause at zero credits — they are never deleted.');
   side.querySelector('.side-foot')?.remove(); side.appendChild(foot);
 }
 
@@ -962,7 +1017,7 @@ function renderNewBot() {
         <h2>Build & launch a smart bot</h2>
         <p class="muted" style="margin-top:6px">AI checks if your bot needs an external API key, recommends where to get it, and deploys 24/7 or for a fixed time.</p>
       </div>
-      <div class="badge ok" style="font-size:12px;padding:6px 12px">
+      <div class="badge ok" id="credits-badge" style="font-size:12px;padding:6px 12px">
         💎 ${userCredits} Credits · ${2 - chatImageCount}/2 Chat/Img · ${1 - powerfulCount}/1 Powerful
       </div>
     </div>
@@ -978,6 +1033,7 @@ function renderNewBot() {
         </div>
         <div class="msg-error" id="s1-error" role="alert"></div>
         <button class="btn btn-white" id="btn-analyze" type="button">✦ Analyze with AI Architect →</button>
+        <div class="hint">Analyze costs 1 credit. The checker decides if an external API key is needed.</div>
       </div>
 
       <!-- STEP 2: AI Analysis + API Key Check -->
@@ -1000,6 +1056,24 @@ function renderNewBot() {
           <div class="hint" id="api-site-hint" style="color:#5eead4"></div>
         </div>
 
+        <div class="field">
+          <label for="n-example">Example image <span class="muted">(optional, e.g. a Telegram bot screenshot)</span></label>
+          <input id="n-example" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+          <div class="hint" id="upload-status">Safety-checked first (real image, under 5 MB), stored in quarantine until approved.</div>
+          <button class="btn btn-glass btn-sm" id="btn-upload-example" type="button" style="margin-top:8px">Upload & safety-check</button>
+        </div>
+
+        <div class="field">
+          <label>Coding agent <span class="muted">(Qwen Coder via Cloudflare, free plan)</span></label>
+          <button class="btn btn-glass" id="btn-generate" type="button">✦ Generate bot code</button>
+          <div class="hint" id="generate-status">Costs 10 credits + 1 per 1,000 output tokens. Generated code is safety-scanned before deploy.</div>
+          <div id="code-wrap" hidden style="margin-top:12px">
+            <div class="code code-preview" id="generated-code"></div>
+            <div class="hint" id="missing-inputs"></div>
+          </div>
+        </div>
+
+        <div class="msg-error" id="s2-error" role="alert"></div>
         <div class="form-row">
           <button class="btn btn-glass" id="btn-back-1" type="button">← Back</button>
           <button class="btn btn-white" id="btn-to-3" type="button">Continue to Deploy →</button>
@@ -1025,11 +1099,10 @@ function renderNewBot() {
         <div class="field" id="duration-wrap" hidden>
           <label for="n-duration">Select Active Time Period</label>
           <select id="n-duration">
-            <option value="1">1 Hour</option>
-            <option value="24" selected>24 Hours (1 Day)</option>
-            <option value="168">7 Days</option>
-            <option value="720">30 Days</option>
+            <option value="168" selected>7 Days (2 credits/day)</option>
+            <option value="720">30 Days (2 credits/day)</option>
           </select>
+          <div class="hint">24/7 live costs 5 credits/day. When credits finish the bot pauses — it is not deleted.</div>
         </div>
 
         <div class="field">
@@ -1045,6 +1118,9 @@ function renderNewBot() {
         </div>
       </form>
     </div>`;
+
+  let buildId = null;
+  let analysis = null;
 
   document.querySelectorAll('.tpl-chip').forEach((chip) => {
     chip.onclick = () => {
@@ -1065,25 +1141,31 @@ function renderNewBot() {
     btn.innerHTML = '<span class="spinner"></span> Thinking…';
 
     try {
-      const data = await api('/api/architect/analyze', { method: 'POST', body: { idea } });
-      const a = data.analysis || {};
+      const data = await api('/api/automation/analyze', { method: 'POST', body: { idea } });
+      buildId = data.build_id;
+      analysis = data.analysis || {};
+      const a = analysis;
+      if (data.credits !== undefined) { userCredits = data.credits; refreshCredits(); }
 
-      $('#n-tier').value = ['chat', 'image', 'powerful'].includes(a.bot_tier) ? a.bot_tier : 'chat';
+      $('#n-tier').value = ['chat', 'image', 'powerful'].includes(a.botTier) ? a.botTier : 'chat';
+      const apiList = (a.apis || []).map((x) => `${x.name} (${x.host})`).join(', ');
       $('#ai-analysis-box').innerHTML = `
         <div style="font-weight:700;margin-bottom:4px">
-          ${a.needs_api_key ? '⚠️ External API Key Recommended' : '✅ Ready on BotForge (No External API Needed)'}
+          ${a.needsApi ? '⚠️ External API Key Needed' : '✅ Ready on BotForge (No External API Needed)'}
         </div>
-        <div style="font-size:13.5px;color:var(--ink-body)">${esc(a.api_reason || '')}</div>
-        ${a.recommended_api_site ? `<div style="font-size:12.5px;color:#5eead4;margin-top:6px"><b>Recommended API:</b> ${esc(a.recommended_api_site)}</div>` : ''}
+        <div style="font-size:13.5px;color:var(--ink-body)">${esc(a.summary || '')}</div>
+        ${apiList ? `<div style="font-size:12.5px;color:#5eead4;margin-top:6px"><b>Needed API:</b> ${esc(apiList)}</div>` : ''}
+        ${(a.missingInputs || []).length ? `<div style="font-size:12.5px;color:var(--ink-muted);margin-top:6px">We will ask for: ${esc(a.missingInputs.join(', '))}</div>` : ''}
       `;
 
-      $('#ext-api-wrap').hidden = !a.needs_api_key;
-      $('#api-site-hint').textContent = a.recommended_api_site ? `Where to get it: ${a.recommended_api_site}` : '';
+      $('#ext-api-wrap').hidden = !a.needsApi;
+      $('#api-site-hint').textContent = apiList ? `Get your key from: ${apiList}. It is encrypted on save and never shown again.` : '';
 
       $('#arch-step-1').hidden = true;
       $('#arch-step-2').hidden = false;
     } catch (ex) {
       err.textContent = ex.message;
+      if (ex.status === 402) showSubscriptionModal(ex.message);
     } finally {
       btn.disabled = false;
       btn.textContent = '✦ Analyze with AI Architect →';
@@ -1091,7 +1173,56 @@ function renderNewBot() {
   };
 
   $('#btn-back-1').onclick = () => { $('#arch-step-2').hidden = true; $('#arch-step-1').hidden = false; };
-  $('#btn-to-3').onclick = () => { $('#arch-step-2').hidden = true; $('#new-form').hidden = false; };
+
+  $('#btn-upload-example').onclick = async () => {
+    const status = $('#upload-status');
+    const file = $('#n-example').files?.[0];
+    if (!file) { status.textContent = 'Choose an image first.'; return; }
+    if (!buildId) { status.textContent = 'Analyze your idea first.'; return; }
+    const btn = $('#btn-upload-example'); btn.disabled = true; status.textContent = 'Safety-checking…';
+    try {
+      const fd = new FormData(); fd.append('file', file); fd.append('build_id', buildId);
+      const res = await fetch('/api/automation/uploads', { method: 'POST', headers: token ? { Authorization: 'Bearer ' + token } : {}, body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Upload rejected');
+      status.textContent = '✓ ' + (data.message || data.status) + (data.summary ? ' ' + data.summary : '');
+    } catch (ex) { status.textContent = ex.message; }
+    finally { btn.disabled = false; }
+  };
+
+  $('#btn-generate').onclick = async () => {
+    const status = $('#generate-status');
+    if (!buildId) { status.textContent = 'Analyze your idea first.'; return; }
+    const btn = $('#btn-generate'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Coding agent working…';
+    try {
+      const data = await api('/api/automation/generate', { method: 'POST', body: { build_id: buildId } });
+      $('#code-wrap').hidden = false;
+      $('#generated-code').textContent = data.code || '';
+      $('#missing-inputs').textContent = data.scan && !data.scan.ok
+        ? '⚠️ Safety scan blocked this code: ' + data.scan.findings.map((f) => f.message).join('; ')
+        : '✓ Safety scan passed (' + data.model + '). Still needed: ' + (data.missing_inputs || []).join(', ');
+      status.textContent = 'Generated for ' + data.credits_spent + ' credits.';
+      if (data.credits !== undefined) userCredits = data.credits;
+      refreshCredits();
+    } catch (ex) {
+      status.textContent = ex.message;
+      if (ex.status === 402) showSubscriptionModal(ex.message);
+    } finally { btn.disabled = false; btn.textContent = '✦ Generate bot code'; }
+  };
+
+  $('#btn-to-3').onclick = async () => {
+    const err = $('#s2-error'); err.textContent = '';
+    const keyValue = $('#n-ext-api').value.trim();
+    if (keyValue && buildId) {
+      try {
+        const api0 = (analysis && analysis.apis && analysis.apis[0]) || {};
+        await api('/api/automation/secrets', { method: 'POST', body: { build_id: buildId, label: api0.name || 'External API key', host: api0.host || undefined, value: keyValue } });
+        $('#n-ext-api').value = '';
+        toast('API key saved securely (encrypted)');
+      } catch (ex) { err.textContent = ex.message; return; }
+    }
+    $('#arch-step-2').hidden = true; $('#new-form').hidden = false;
+  };
   $('#btn-back-2').onclick = () => { $('#new-form').hidden = true; $('#arch-step-2').hidden = false; };
 
   document.querySelectorAll('input[name="live_mode"]').forEach((r) => {
@@ -1115,22 +1246,34 @@ function renderNewBot() {
     btn.innerHTML = '<span class="spinner"></span> Building your bot…';
 
     try {
-      const data = await api('/api/bots/quick', {
-        method: 'POST',
-        body: {
-          token: tokenValue,
-          brief: $('#n-brief').value.trim() || undefined,
-          tier: $('#n-tier').value,
-          external_api_key: $('#n-ext-api').value.trim() || undefined,
-          duration_hours,
-        },
-      });
+      const data = buildId
+        ? await api('/api/automation/deploy', {
+            method: 'POST',
+            body: {
+              build_id: buildId,
+              token: tokenValue,
+              mode: isTemp ? 'fixed' : 'always_on',
+              days: isTemp ? Math.max(1, Math.round(duration_hours / 24)) : 30,
+            },
+          })
+        : await api('/api/bots/quick', {
+            method: 'POST',
+            body: {
+              token: tokenValue,
+              brief: $('#n-brief').value.trim() || undefined,
+              tier: $('#n-tier').value,
+              external_api_key: $('#n-ext-api').value.trim() || undefined,
+              duration_hours,
+            },
+          });
+      if (data.credits !== undefined) userCredits = data.credits;
       $('#n-token').value = '';
       bots.unshift(data.bot);
       toast('Your bot is live on Telegram!');
       location.hash = '#/app/bot/' + data.bot.id;
     } catch (ex) {
       err.textContent = ex.message;
+      if (ex.status === 402) showSubscriptionModal(ex.message);
       btn.disabled = false;
       btn.textContent = 'Create and go live →';
     }

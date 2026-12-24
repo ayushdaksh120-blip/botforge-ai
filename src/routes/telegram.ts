@@ -170,6 +170,10 @@ export async function handleTelegramWebhook(req: Request, env: Env, botId: strin
   const header = req.headers.get('X-Telegram-Bot-Api-Secret-Token') ?? '';
   if (header !== bot.webhook_secret) throw new HttpError(401, 'Bad webhook secret');
 
+  if ((bot as any).expires_at && (bot as any).expires_at <= Math.floor(Date.now() / 1000)) {
+    return new Response('ok'); // fixed-time bot expired: paused, not deleted
+  }
+
   const update = (await req.json()) as TgUpdate;
   const token = await decryptSecret(bot.telegram_token_enc, env.ENCRYPTION_KEY);
 

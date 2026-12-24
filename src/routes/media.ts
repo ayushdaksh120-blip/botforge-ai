@@ -5,7 +5,7 @@ import { HttpError } from '../lib/http';
 export async function handleMedia(req: Request, env: Env, path: string): Promise<Response> {
   if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed');
   const key = decodeURIComponent(path.replace(/^\/media\//, ''));
-  if (!key || key.includes('..')) throw new HttpError(400, 'Invalid key');
+  if (!key || key.includes('..') || key.startsWith('quarantine/')) throw new HttpError(404, 'Not found');
 
   const object = await env.MEDIA.get(key);
   if (!object) throw new HttpError(404, 'Not found');

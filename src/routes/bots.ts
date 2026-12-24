@@ -1,11 +1,12 @@
 import type { Env, Bot, BotConfig } from '../types';
-import { publicBot } from '../types';
+import { ownerBot } from '../types';
 import { json, readJson, HttpError, requireUser } from '../lib/http';
 import { randomId, encryptSecret, decryptSecret, sha256Hex } from '../lib/crypto';
 import { getOwnedBot } from '../lib/bots';
 import { draftPersona, generateImage, generateText } from '../ai';
 import { setTelegramWebhook, removeTelegramWebhook, getTelegramMe } from '../lib/telegram';
 import { checkAndDeductCredits } from './architect';
+import { checkImageSafety } from '../lib/automation-core';
 
 function parseConfig(raw: string | null | undefined): BotConfig {
   if (!raw) return { mode: 'ai_chat', commands: [], buttons: [], reference_images: [] };
@@ -49,7 +50,7 @@ export async function handleBots(req: Request, env: Env, path: string): Promise<
 
   // /api/bots/:id
   if (!action) {
-    if (req.method === 'GET') return json({ bot: publicBot(await getOwnedBot(env, user.id, botId)) });
+    if (req.method === 'GET') return json({ bot: ownerBot(await getOwnedBot(env, user.id, botId)) });
     if (req.method === 'PATCH') return updateBot(req, env, user.id, botId);
     if (req.method === 'DELETE') {
       await getOwnedBot(env, user.id, botId);
@@ -153,7 +154,7 @@ async function quickCreate(req: Request, env: Env, userId: string): Promise<Resp
     throw new HttpError(502, 'Could not connect the bot to Telegram. Check that PUBLIC_BASE_URL is your live https URL.');
   }
 
-  return json({ bot: publicBot(await getOwnedBot(env, userId, id)) }, 201);
+  return json({ bot: ownerBot(await getOwnedBot(env, userId, id)) }, 201);
 }
 
 async function listBots(env: Env, userId: string): Promise<Response> {
@@ -163,7 +164,7 @@ async function listBots(env: Env, userId: string): Promise<Response> {
   const userRow = await env.DB.prepare('SELECT credits FROM users WHERE id = ?')
     .bind(userId)
     .first<{ credits: number }>();
-  return json({ bots: (results ?? []).map(publicBot), credits: userRow?.credits ?? 30 });
+  return json({ bots: (results ?? []).map(ownerBot), credits: userRow?.credits ?? 30 });
 }
 
 async function createBot(req: Request, env: Env, userId: string): Promise<Response> {
@@ -224,7 +225,7 @@ async function createBot(req: Request, env: Env, userId: string): Promise<Respon
     )
     .run();
 
-  return json({ bot: publicBot(await getOwnedBot(env, userId, id)) }, 201);
+  return json({ bot: ownerBot(await getOwnedBot(env, userId, id)) }, 201);
 }
 
 async function updateBot(req: Request, env: Env, userId: string, botId: string): Promise<Response> {
@@ -250,29 +251,34 @@ async function updateBot(req: Request, env: Env, userId: string, botId: string):
   await env.DB.prepare(`UPDATE bots SET ${sets.join(', ')} WHERE id = ?`)
     .bind(...values, botId)
     .run();
-  return json({ bot: publicBot(await getOwnedBot(env, userId, botId)) });
+  return json({ bot: ownerBot(await getOwnedBot(env, userId, botId)) });
 }
 
 async function uploadForBot(req: Request, env: Env, userId: string, botId: string): Promise<Response> {
   const bot = await getOwnedBot(env, userId, botId);
   const form = await req.formData();
-  const file = form.get('file');
-  if (!file || !(file instanceof File)) throw new HttpError(400, 'No file uploaded');
+  const file = form.get('file') as unknown as File | null;
+  if (!file || typeof (file as any).arrayBuffer !== 'function') throw new HttpError(400, 'No file uploaded');
   if (file.size > 5 * 1024 * 1024) throw new HttpError(400, 'File must be under 5 MB');
 
   const config = parseConfig(bot.config_json);
   const ext = (file.name.split('.').pop() || '').toLowerCase();
 
-  if (file.type.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
-    const key = `refs/${userId}/${botId}/${randomId(8)}.${ext || 'png'}`;
-    await env.MEDIA.put(key, await file.arrayBuffer(), {
-      httpMetadata: { contentType: file.type || 'image/png' },
+  if (file.type.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext)) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const check = checkImageSafety(bytes, file.type || '');
+    if (!check.ok || !check.ext || !check.contentType) {
+      throw new HttpError(400, `Image rejected (${check.reason || 'unsafe'}). Use a real PNG/JPG/WebP/GIF under 5 MB.`);
+    }
+    const key = `refs/${userId}/${botId}/${randomId(8)}.${check.ext}`;
+    await env.MEDIA.put(key, bytes, {
+      httpMetadata: { contentType: check.contentType },
     });
     config.reference_images = [...(config.reference_images || []), key].slice(-5);
     await env.DB.prepare('UPDATE bots SET config_json = ?, updated_at = unixepoch() WHERE id = ?')
       .bind(JSON.stringify(config), botId)
       .run();
-    return json({ ok: true, kind: 'image', url: `/media/${key}`, bot: publicBot(await getOwnedBot(env, userId, botId)) });
+    return json({ ok: true, kind: 'image', url: `/media/${key}`, bot: ownerBot(await getOwnedBot(env, userId, botId)) });
   }
 
   const text = (await file.text()).slice(0, 8000).trim();
@@ -285,7 +291,7 @@ async function uploadForBot(req: Request, env: Env, userId: string, botId: strin
   await env.DB.prepare('UPDATE bots SET config_json = ?, updated_at = unixepoch() WHERE id = ?')
     .bind(JSON.stringify(config), botId)
     .run();
-  return json({ ok: true, kind: 'text', length: text.length, bot: publicBot(await getOwnedBot(env, userId, botId)) });
+  return json({ ok: true, kind: 'text', length: text.length, bot: ownerBot(await getOwnedBot(env, userId, botId)) });
 }
 
 async function generateBlueprint(req: Request, env: Env, userId: string, botId: string): Promise<Response> {
@@ -344,7 +350,7 @@ Rules:
     .bind(JSON.stringify(nextConfig), nextConfig.start_message, botId)
     .run();
 
-  return json({ ok: true, config: nextConfig, bot: publicBot(await getOwnedBot(env, userId, botId)) });
+  return json({ ok: true, config: nextConfig, bot: ownerBot(await getOwnedBot(env, userId, botId)) });
 }
 
 async function generateForBot(req: Request, env: Env, userId: string, botId: string): Promise<Response> {
@@ -360,7 +366,7 @@ async function generateForBot(req: Request, env: Env, userId: string, botId: str
     await env.DB.prepare('INSERT INTO generations (id, user_id, kind, prompt, output) VALUES (?, ?, ?, ?, ?)')
       .bind(randomId(), userId, 'image', prompt, key)
       .run();
-    return json({ avatar_url: `/media/${key}`, bot: publicBot(await getOwnedBot(env, userId, botId)) });
+    return json({ avatar_url: `/media/${key}`, bot: ownerBot(await getOwnedBot(env, userId, botId)) });
   }
 
   if (body.kind === 'text') {

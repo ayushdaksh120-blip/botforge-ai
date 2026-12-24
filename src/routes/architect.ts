@@ -1,5 +1,6 @@
 import type { Env } from '../types';
 import { json, readJson, HttpError, requireUser } from '../lib/http';
+import { analyzeIdeaWithModel, ensureAutomationSchema } from '../lib/automation';
 
 // POST /api/architect/analyze
 // User input ko padh kar AI batayega ki API key chahiye ya nahi, aur konsi website ki key lagegi
@@ -9,34 +10,20 @@ export async function handleArchitectAnalyze(req: Request, env: Env): Promise<Re
   const idea = (body.idea || '').trim();
   if (!idea) throw new HttpError(400, 'Please describe what type of bot you want.');
 
-  const prompt = `You are a senior bot architect. Analyze this bot idea: "${idea}".
-Determine if it needs an external third-party API key (for example: YouTube/Instagram downloaders, weather, crypto prices, SMS, translation, stock data, etc.).
-Reply ONLY with valid JSON in this exact format:
-{
-  "bot_tier": "chat" | "image" | "powerful",
-  "needs_api_key": true | false,
-  "api_reason": "short 1-line reason",
-  "recommended_api_site": "1 short line naming the exact website/API needed (e.g. RapidAPI Social Downloader - rapidapi.com) or null if none",
-  "suggested_commands": ["/start", "/help"]
-}`;
-
-  const aiRes = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
-    messages: [{ role: 'user', content: prompt }],
-    max_tokens: 300,
-  }) as { response?: string };
-
-  let parsed = {
-    bot_tier: 'chat',
-    needs_api_key: false,
-    api_reason: 'Standard AI bot — works directly on BotForge.',
-    recommended_api_site: null,
+  // Small checker model (budget-capped) with keyword fallback.
+  await ensureAutomationSchema(env);
+  const { analysis } = await analyzeIdeaWithModel(env, idea);
+  const parsed = {
+    bot_tier: analysis.botTier,
+    needs_api_key: analysis.needsApi,
+    api_reason: analysis.summary,
+    recommended_api_site: analysis.apis.length
+      ? analysis.apis.map((a) => `${a.name} - ${a.host}`).join(', ')
+      : null,
     suggested_commands: ['/start', '/help'],
+    apis: analysis.apis,
+    missing_inputs: analysis.missingInputs,
   };
-
-  try {
-    const raw = (aiRes.response || '{}').replace(/```json|```/g, '').trim();
-    parsed = { ...parsed, ...JSON.parse(raw) };
-  } catch {}
 
   return json({ analysis: parsed });
 }
@@ -47,6 +34,7 @@ export async function checkAndDeductCredits(
   userId: string,
   tier: 'chat' | 'image' | 'powerful'
 ): Promise<void> {
+  await ensureAutomationSchema(env);
   const cost = tier === 'powerful' ? 20 : 5;
 
   const user = await env.DB.prepare('SELECT credits FROM users WHERE id = ?')

@@ -53,7 +53,14 @@ botforge-ai/
 | GET | `/c/:botId/history?session=` | public | Past messages for a session |
 | POST | `/c/:botId/message` | public | `{session, message}` → `{reply}` |
 | POST | `/webhook/telegram/:botId` | Telegram secret header | Telegram updates |
-| GET | `/media/:key` | public (random keys) | Generated images |
+| GET | `/media/:key` | public (random keys) | Generated images (quarantine keys never served) |
+| POST | `/api/automation/analyze` | ✔ | Idea check (small model): external API needed? Costs 1 credit |
+| POST | `/api/automation/secrets` | ✔ | Store a user API key AES-GCM encrypted; never returned |
+| POST | `/api/automation/uploads` | ✔ | Example image: magic-byte/type/size safety check → R2 quarantine |
+| POST | `/api/automation/generate` | ✔ | Qwen Coder coding agent + generated-code safety scan |
+| POST | `/api/automation/deploy` | ✔ | Deploy build to Telegram, fixed 7/30 days or 24/7 |
+| GET | `/api/automation/credits` | ✔ | Balance, ledger, month budget, subscription |
+| POST | `/api/automation/subscribe` | ✔ | Razorpay-ready subscription stub (no payment taken yet) |
 
 Public bots only. Bots created with `is_public: false` return 404 on the public routes.
 
@@ -185,3 +192,44 @@ CORS is open on `/c/*`, so the call works from any origin.
 - **Telegram "Bad webhook secret":** the webhook was re-registered by another deploy. Disconnect and reconnect the bot in the dashboard.
 - **Empty model response:** the model may be unavailable in your region or over quota. Switch model in the bot settings.
 - **Images not showing:** confirm the R2 bucket name matches `wrangler.toml`.
+
+
+---
+
+## Full-auto builder (automation)
+
+Studio's new-bot wizard now runs: idea → checker model
+(`CHECKER_MODEL`, default Llama 4 Scout) decides if an external API *key* is
+needed (free no-key APIs like quotes/jokes do not count) →
+if yes, the user pastes the key into a secure form (AES-GCM encrypted in
+`user_secrets`, never returned) → optional example image is safety-checked
+(magic bytes, type match, SVG blocked, 5 MB max) and stored in R2
+`quarantine/` until vision moderation (`VISION_MODEL`) or manual review
+approves it → Qwen Coder coding agent (`CODER_MODEL`, default
+`@cf/qwen/qwen2.5-coder-32b-instruct`, Llama 3.3 fallback) generates bot
+code, which must pass a static safety scan → deploy to Telegram for 7/30 days
+or 24/7. The hourly cron expires fixed-time bots and debits daily deploy
+credits (fixed 2/day, 24/7 5/day); at zero credits bots pause, never delete.
+
+Models are free-plan defaults, verified on a preview Worker: DeepSeek V4
+Flash needs Workers Paid (403 on Free) and Llama 3.1 8B fp8 is deprecated.
+Qwen2.5 Coder is $0.66/$1.00 per 1M in/out tokens and Llama 4 Scout
+$0.27/$0.85, so one bot generation (~3k in + 4k out) costs ~$0.006 and the
+free 10,000 neurons/day covers roughly 15+ generations a day at $0.
+
+Budget: model spend is tracked per month in `budget_usage` and free
+generation hard-stops at `BUDGET_STOP_AT_USD` (default $4.50) so the
+`MONTHLY_CAP_USD` ($5) cap cannot be crossed. Credits reuse the existing
+`users.credits` balance; every change is written to `credit_ledger`.
+Subscription plans (₹199/500 credits, ₹499/1500) are Razorpay-ready stubs —
+set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`
+secrets and wire checkout/webhook before taking payments.
+
+Note: generated code is saved on the build (`bot_builds.generated_code`) for
+review and a future isolated-Worker deploy; the live bot runs on the existing
+BotForge persona/config runtime. It is never eval'd inside this Worker.
+
+Apply `migrations/0003_automation.sql` before deploying this branch
+(`npm run db:migrate:remote`). The Worker also creates the same tables and
+any missing legacy columns (`users.credits`, `bots.tier`, …) at runtime, so
+it is safe on databases where those were added manually.
