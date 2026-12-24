@@ -46,6 +46,7 @@ export interface BotConfig {
   fallback_message?: string;
   commands?: BotCommand[];
   buttons?: BotButton[];
+  force_subscribe?: { enabled: boolean; channel?: string | null; url?: string | null };
   knowledge_text?: string;
   reference_images?: string[]; // R2 keys
 }

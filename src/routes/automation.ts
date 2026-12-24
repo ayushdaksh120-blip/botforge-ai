@@ -20,7 +20,9 @@ import {
   deployPlan,
   generationCreditCost,
   getAutomationConfig,
+  parseBuildOptions,
   subscriptionOffer,
+  type BuildOptions,
   type DeployMode,
   type IdeaAnalysis,
 } from '../lib/automation-core';
@@ -45,6 +47,24 @@ interface BuildRow {
   generated_code: string | null;
   deploy_mode: string | null;
   expires_at: number | null;
+  language?: string | null;
+  build_config_json?: string | null;
+  generated_files_json?: string | null;
+}
+
+function storedBuildOptions(build: BuildRow | null): BuildOptions | null {
+  if (!build?.build_config_json) return null;
+  try { return JSON.parse(build.build_config_json); } catch { return null; }
+}
+
+function readBuildOptions(body: Record<string, unknown>, build: BuildRow | null): BuildOptions {
+  try {
+    return parseBuildOptions(body, storedBuildOptions(build));
+  } catch (err) {
+    const msg = String((err as Error)?.message || err);
+    if (msg.includes('force_sub_channel_required')) throw new HttpError(400, 'Force-subscribe is ON — please add your channel link, e.g. https://t.me/yourchannel');
+    throw new HttpError(400, 'That channel link does not look right. Use https://t.me/yourchannel or @yourchannel (public channel, no invite link).');
+  }
 }
 
 async function getBuild(env: Env, userId: string, buildId: string): Promise<BuildRow> {
@@ -78,9 +98,10 @@ export async function handleAutomation(req: Request, env: Env, path: string): Pr
 }
 
 async function analyze(req: Request, env: Env, userId: string): Promise<Response> {
-  const body = await readJson<{ idea?: string }>(req);
+  const body = await readJson<Record<string, any>>(req);
   const idea = (body.idea || '').trim().slice(0, 1000);
   if (!idea) throw new HttpError(400, 'Please describe what type of bot you want.');
+  const buildOptions = readBuildOptions(body, null);
 
   const buildId = randomId();
   await debitCredits(env, userId, CREDIT_COSTS.analyzeIdea, 'analyze', buildId);
@@ -88,13 +109,14 @@ async function analyze(req: Request, env: Env, userId: string): Promise<Response
     const { analysis, costUsd } = await analyzeIdeaWithModel(env, idea);
     const status = analysis.needsApi ? 'waiting_for_secret' : 'ready_to_generate';
     await env.DB.prepare(
-      `INSERT INTO bot_builds (id, user_id, idea, analysis_json, status, credits_spent, cost_usd)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO bot_builds (id, user_id, idea, analysis_json, status, credits_spent, cost_usd, language, build_config_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-      .bind(buildId, userId, idea, JSON.stringify(analysis), status, CREDIT_COSTS.analyzeIdea, costUsd)
+      .bind(buildId, userId, idea, JSON.stringify(analysis), status, CREDIT_COSTS.analyzeIdea, costUsd, buildOptions.language, JSON.stringify(buildOptions))
       .run();
     return json({
       build_id: buildId,
+      build: buildOptions,
       analysis,
       // Shape the existing Studio wizard already understands:
       needs_api_key: analysis.needsApi,
@@ -186,7 +208,7 @@ async function uploadImage(req: Request, env: Env, userId: string): Promise<Resp
 }
 
 async function generate(req: Request, env: Env, userId: string): Promise<Response> {
-  const body = await readJson<{ build_id?: string; idea?: string; bot_name?: string }>(req);
+  const body = await readJson<Record<string, any>>(req);
   let build: BuildRow | null = null;
   let idea = (body.idea || '').trim().slice(0, 1000);
   if (body.build_id) {
@@ -198,6 +220,7 @@ async function generate(req: Request, env: Env, userId: string): Promise<Respons
   const analysis: IdeaAnalysis = build
     ? parseAnalysis(build)
     : (await analyzeIdeaWithModel(env, idea)).analysis;
+  const buildOptions = readBuildOptions(body, build);
 
   // Approved example-image summary (if any) guides the coding agent.
   let imageSummary = '';
@@ -217,7 +240,7 @@ async function generate(req: Request, env: Env, userId: string): Promise<Respons
   await debitCredits(env, userId, CREDIT_COSTS.generateBot, 'generate', buildRef);
   let result;
   try {
-    result = await generateCodeWithModel(env, { idea, analysis, imageSummary, botName: body.bot_name });
+    result = await generateCodeWithModel(env, { idea, analysis, imageSummary, botName: body.bot_name, build: buildOptions });
   } catch (err) {
     await refundCredits(env, userId, CREDIT_COSTS.generateBot, 'refund', buildRef).catch(() => undefined);
     throw err;
@@ -234,20 +257,21 @@ async function generate(req: Request, env: Env, userId: string): Promise<Respons
     }
   }
 
-  const status = result.scan.ok ? 'ready_to_deploy' : 'scan_failed';
+  const status = result.scan.ok ? (buildOptions.language === 'javascript' ? 'ready_to_deploy' : 'ready_to_download') : 'scan_failed';
   if (build) {
     await env.DB.prepare(
       `UPDATE bot_builds SET status = ?, model_used = ?, generated_code = ?, scan_json = ?,
-         credits_spent = credits_spent + ?, cost_usd = cost_usd + ?, updated_at = unixepoch()
+         credits_spent = credits_spent + ?, cost_usd = cost_usd + ?, language = ?, build_config_json = ?,
+         generated_files_json = ?, updated_at = unixepoch()
        WHERE id = ?`,
     )
-      .bind(status, result.model, result.code, JSON.stringify(result.scan), totalCredits, result.costUsd, build.id)
+      .bind(status, result.model, result.code, JSON.stringify(result.scan), totalCredits, result.costUsd, buildOptions.language, JSON.stringify(buildOptions), JSON.stringify(result.files), build.id)
       .run();
   } else {
     await env.DB.prepare(
       `INSERT INTO bot_builds (id, user_id, idea, analysis_json, status, model_used, generated_code,
-         scan_json, credits_spent, cost_usd)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         scan_json, credits_spent, cost_usd, language, build_config_json, generated_files_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
         buildRef,
@@ -260,6 +284,9 @@ async function generate(req: Request, env: Env, userId: string): Promise<Respons
         JSON.stringify(result.scan),
         totalCredits,
         result.costUsd,
+        buildOptions.language,
+        JSON.stringify(buildOptions),
+        JSON.stringify(result.files),
       )
       .run();
   }
@@ -272,7 +299,11 @@ async function generate(req: Request, env: Env, userId: string): Promise<Respons
     ok: result.scan.ok,
     status,
     model: result.model,
+    language: buildOptions.language,
+    build: buildOptions,
+    hosting: buildOptions.language === 'javascript' ? 'botforge' : 'termux_download',
     code: result.code,
+    files: result.files,
     scan: result.scan,
     missing_inputs: missingInputs,
     credits_spent: totalCredits,
@@ -295,6 +326,50 @@ async function deploy(req: Request, env: Env, userId: string): Promise<Response>
     throw new HttpError(422, 'Generated code failed the safety scan. Regenerate before deploying.');
   }
   if (build.bot_id) throw new HttpError(409, 'This build is already deployed.');
+  const buildOptions = readBuildOptions(body as Record<string, unknown>, build);
+
+  // Python/Java bots run in Termux/VPS — BotForge cannot host them. Validate
+  // the token if given, then hand back the project files + run steps.
+  if (buildOptions.language !== 'javascript') {
+    const dlToken = (body.token || '').trim();
+    let botInfo: { username?: string; first_name?: string } | null = null;
+    if (dlToken) {
+      if (!/^\d+:[\w-]{20,}$/.test(dlToken)) {
+        throw new HttpError(400, 'That does not look like a Telegram bot token. It looks like 123456789:AAH...');
+      }
+      try {
+        botInfo = await getTelegramMe(dlToken);
+      } catch {
+        throw new HttpError(400, 'Telegram did not accept this token. Copy it again from @BotFather.');
+      }
+    }
+    let files: unknown = [];
+    try { files = JSON.parse(build.generated_files_json || '[]'); } catch { files = []; }
+    await env.DB.prepare(
+      "UPDATE bot_builds SET status = 'ready_to_download', language = ?, build_config_json = ?, updated_at = unixepoch() WHERE id = ?",
+    ).bind(buildOptions.language, JSON.stringify(buildOptions), build.id).run();
+    const runCmd = buildOptions.language === 'python' ? 'python bot.py' : 'mvn -q package && java -jar target/botforge-bot.jar';
+    const installCmd = buildOptions.language === 'python' ? 'pkg install python -y && pip install -r requirements.txt' : 'pkg install openjdk-17 maven -y';
+    return json({
+      ok: true,
+      build_id: build.id,
+      language: buildOptions.language,
+      build: buildOptions,
+      hosting: 'termux_download',
+      bot: botInfo,
+      files,
+      credits: await creditBalance(env, userId),
+      instructions: [
+        'Download the ZIP and unzip it in Termux (or your VPS).',
+        installCmd,
+        'cp .env.example .env — then edit .env and paste your BOT_TOKEN' + (buildOptions.forceSubscribe ? ` and FORCE_SUB_CHANNEL=${buildOptions.forceSubChannel}` : '') + '.',
+        runCmd,
+        'Bot runs while Termux stays open (termux-wake-lock helps); use a VPS for true 24/7.',
+        ...(buildOptions.forceSubscribe ? ['Make your bot an ADMIN in the force-subscribe channel so it can check members.'] : []),
+      ],
+      note: 'Python/Java bots are not hosted on BotForge — you run them yourself in Termux/VPS. No daily deploy credits are charged.',
+    });
+  }
 
   const token = (body.token || '').trim();
   if (!/^\d+:[\w-]{20,}$/.test(token)) {
@@ -341,6 +416,9 @@ async function deploy(req: Request, env: Env, userId: string): Promise<Response>
     commands: [],
     buttons: [],
     reference_images: [],
+    force_subscribe: buildOptions.forceSubscribe
+      ? { enabled: true, channel: buildOptions.forceSubChannel, url: buildOptions.forceSubUrl }
+      : { enabled: false },
   };
 
   const botId = randomId();

@@ -8,7 +8,7 @@ export interface ChatTurn {
   content: string;
 }
 
-const FALLBACK_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const FALLBACK_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 
 function extractText(result: any): string {
   if (!result) return '';
@@ -21,7 +21,7 @@ function extractText(result: any): string {
 
 /** Runs a chat completion against a Workers AI text model. */
 export async function generateText(env: Env, model: string, messages: ChatTurn[], maxTokens = 512): Promise<string> {
-  const chosenModel = !model || model.includes('llama-3.1-8b') ? FALLBACK_MODEL : model;
+  const chosenModel = !model || /llama-3\.[13]-/.test(model) ? FALLBACK_MODEL : model; // retired models fall back to Scout
   let result: any;
   try {
     result = await env.AI.run(chosenModel as any, { messages, max_tokens: maxTokens });

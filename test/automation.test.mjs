@@ -147,3 +147,91 @@ test('heuristic checker: quote/joke bots need no API key', () => {
   assert.equal(joke.needsApi, false);
   assert.ok(joke.apis.length > 0);
 });
+
+import {
+  validateForceSubChannel,
+  parseBuildOptions,
+  buildCodingPrompt,
+  parseGeneratedFiles,
+  scanGeneratedFiles,
+  DEFAULT_MODELS,
+} from '../.test-build/automation-core.js';
+
+test('force-subscribe channel validation accepts links and @usernames', () => {
+  assert.equal(validateForceSubChannel('https://t.me/MyChannel').chatId, '@MyChannel');
+  assert.equal(validateForceSubChannel('@my_channel1').url, 'https://t.me/my_channel1');
+  assert.equal(validateForceSubChannel('t.me/abcde').ok, true);
+  assert.equal(validateForceSubChannel('https://t.me/+invitehash').ok, false);
+  assert.equal(validateForceSubChannel('not a channel!').ok, false);
+  assert.equal(validateForceSubChannel('').ok, false);
+});
+
+test('build options: force-subscribe requires a channel', () => {
+  assert.throws(() => parseBuildOptions({ language: 'python', force_subscribe: true }));
+  const o = parseBuildOptions({ language: 'java', force_subscribe: true, force_sub_channel: 'https://t.me/coolchan' });
+  assert.equal(o.language, 'java');
+  assert.equal(o.forceSubChannel, '@coolchan');
+  assert.equal(parseBuildOptions({}).language, 'python');
+  assert.equal(parseBuildOptions({ language: 'js' }).language, 'javascript');
+});
+
+test('coding prompts are per-language with force-subscribe guard', () => {
+  const py = buildCodingPrompt({ idea: 'quote bot', language: 'python', forceSubscribe: true });
+  assert.match(py, /python-telegram-bot/);
+  assert.match(py, /getChatMember/);
+  assert.match(py, /check_joined/);
+  assert.match(py, /BOT_TOKEN/);
+  const java = buildCodingPrompt({ idea: 'quote bot', language: 'java' });
+  assert.match(java, /TelegramBots/);
+  assert.match(java, /pom\.xml/);
+  const js = buildCodingPrompt({ idea: 'quote bot', language: 'javascript' });
+  assert.match(js, /Cloudflare Worker/);
+});
+
+test('python project packaging adds requirements, env example, Termux README', () => {
+  const opts = parseBuildOptions({ language: 'python', force_subscribe: true, force_sub_channel: '@coolchan' });
+  const code = 'import os\nTOKEN = os.getenv("BOT_TOKEN")\nCHANNEL = os.getenv("FORCE_SUB_CHANNEL")\n# get_chat_member check\n';
+  const files = parseGeneratedFiles(JSON.stringify({ files: [{ path: 'bot.py', content: code }] }), opts, 'QuoteBot');
+  const paths = files.map((f) => f.path);
+  assert.ok(paths.includes('requirements.txt'));
+  assert.ok(paths.includes('.env.example'));
+  assert.ok(paths.includes('README.md'));
+  assert.match(files.find((f) => f.path === 'README.md').content, /pkg install python/);
+  assert.match(files.find((f) => f.path === '.env.example').content, /FORCE_SUB_CHANNEL=@coolchan/);
+  assert.equal(scanGeneratedFiles(files, ['api.telegram.org'], { language: 'python', forceSubscribe: true }).ok, true);
+});
+
+test('python/java scan blocks dangerous patterns and hardcoded tokens', () => {
+  const pyBad = [{ path: 'bot.py', content: 'import os, subprocess\nos.system("rm -rf /")\nBOT_TOKEN = "123456789:AAHabcdefghijklmnopqrstuvwxyz1234567890"\n' }];
+  const r = scanGeneratedFiles(pyBad, ['api.telegram.org'], { language: 'python' });
+  assert.equal(r.ok, false);
+  assert.ok(r.findings.some((f) => f.id === 'py_os_system'));
+  assert.ok(r.findings.some((f) => f.id === 'py_subprocess'));
+  assert.ok(r.findings.some((f) => f.id === 'hardcoded_bot_token'));
+  const javaBad = [{ path: 'src/main/java/Main.java', content: 'class Main { String BOT_TOKEN = System.getenv("BOT_TOKEN"); void x() throws Exception { Runtime.getRuntime().exec("id"); } }' }];
+  const jr = scanGeneratedFiles(javaBad, ['api.telegram.org'], { language: 'java' });
+  assert.equal(jr.ok, false);
+  assert.ok(jr.findings.some((f) => f.id === 'java_runtime_exec'));
+});
+
+test('force-subscribe scan requires membership check from config', () => {
+  const files = [{ path: 'bot.py', content: 'import os\nTOKEN = os.getenv("BOT_TOKEN")\nprint("hi")\n' }];
+  const r = scanGeneratedFiles(files, ['api.telegram.org'], { language: 'python', forceSubscribe: true });
+  assert.equal(r.ok, false);
+  assert.ok(r.findings.some((f) => f.id === 'force_subscribe_missing'));
+});
+
+test('coder is Qwen, fallback is Mistral (no retired models)', () => {
+  assert.match(DEFAULT_MODELS.coder, /qwen/);
+  assert.match(DEFAULT_MODELS.coderFallback, /mistral/);
+});
+
+test('file-marker model output parses into project files', () => {
+  const opts = parseBuildOptions({ language: 'python' });
+  const text = '===FILE: bot.py===\nimport os\nTOKEN = os.getenv("BOT_TOKEN")\nprint("hi")\n===FILE: requirements.txt===\npython-telegram-bot>=21\n===END===';
+  const files = parseGeneratedFiles(text, opts, 'MyBot');
+  assert.equal(files.find((f) => f.path === 'bot.py').content.includes('BOT_TOKEN'), true);
+  assert.ok(files.some((f) => f.path === 'README.md'));
+  const bad = [{ path: 'bot.py', content: '{"files":[{"path":"bot.py","content":"x"}]}' }];
+  assert.equal(scanGeneratedFiles(bad, ['api.telegram.org'], { language: 'python' }).ok, false);
+});

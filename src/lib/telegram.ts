@@ -27,6 +27,11 @@ export async function getTelegramMe(token: string): Promise<{ username?: string;
   return call<{ username?: string; first_name?: string }>(token, 'getMe');
 }
 
+export async function getTelegramChatMemberStatus(token: string, chatId: string, userId: number): Promise<string> {
+  const member = await call<{ status: string }>(token, 'getChatMember', { chat_id: chatId, user_id: userId });
+  return member.status;
+}
+
 export async function setTelegramWebhook(token: string, url: string, secretToken: string) {
   await call(token, 'setWebhook', {
     url,

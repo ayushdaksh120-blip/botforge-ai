@@ -457,7 +457,7 @@
 
   <div class="top-banner">
     <span class="tag-coral">LIVE ENGINE</span>
-    <span>Deploy unlimited AI agents with <b>Llama 3.3 70B & Flux Avatars</b> on Cloudflare's edge network</span>
+    <span>Deploy unlimited AI agents with <b>Qwen Coder & Flux Avatars</b> on Cloudflare's edge network</span>
   </div>
 
   <header class="nav">
@@ -489,7 +489,7 @@ window.jumpTo = (id) => {
 };
 
 const BOT_TEMPLATES = [
-  { name: 'Support Concierge', stack: ['Llama 3.3', 'Telegram'], sample: '“Order #4821 is out for delivery and arrives today by 6 PM.”', brief: 'Friendly 24/7 customer support assistant. Answer FAQs politely, troubleshoot issues step-by-step, and ask for order ID if escalation is needed.' },
+  { name: 'Support Concierge', stack: ['Qwen Coder', 'Telegram'], sample: '“Order #4821 is out for delivery and arrives today by 6 PM.”', brief: 'Friendly 24/7 customer support assistant. Answer FAQs politely, troubleshoot issues step-by-step, and ask for order ID if escalation is needed.' },
   { name: 'Expense Ledger', stack: ['Finance AI', 'R2'], sample: '“Logged ₹450 Food & ₹1,200 Fuel. Daily spend: ₹1,650.”', brief: 'Smart personal finance and expense tracker bot. Help users log daily expenses by category, summarize monthly spending, and give practical saving tips.' },
   { name: 'Study Mentor', stack: ['Tutor Mode', 'Web'], sample: '“Every action has an equal & opposite reaction — ready for a quick quiz?”', brief: 'Patient, encouraging study tutor for students. Explain difficult topics in simple language with examples and quiz the user.' },
   { name: 'Sales Closer', stack: ['Lead Capture', 'Widget'], sample: '“Our Pro Plan handles unlimited clinic FAQs — want a 60s walkthrough?”', brief: 'Consultative sales assistant. Identify visitor needs, recommend the right plan, answer pricing questions, and capture contact details.' },
@@ -752,7 +752,7 @@ function viewLanding() {
         </div>
         <div class="grid-3">
           <article class="card">
-            <div class="eyebrow">LLAMA 3.3 70B</div>
+            <div class="eyebrow">QWEN CODER + LLAMA 4 SCOUT</div>
             <h3>Autonomous Persona Engine</h3>
             <p class="muted" style="font-size:14px">Describe what your bot should do in one sentence and get structured rules and greetings instantly.</p>
           </article>
@@ -1002,6 +1002,68 @@ function renderSidebar(activeId) {
   side.querySelector('.side-foot')?.remove(); side.appendChild(foot);
 }
 
+// Minimal store-only ZIP writer (no external library / CDN needed).
+const CRC_TABLE = (() => {
+  const t = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let crc = -1;
+  for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ bytes[i]) & 0xff];
+  return (crc ^ -1) >>> 0;
+}
+function makeZipBlob(files) {
+  const enc = new TextEncoder();
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.path);
+    const data = enc.encode(f.content);
+    const crc = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(8, 0, true); // store
+    local.setUint32(14, crc, true);
+    local.setUint32(18, data.length, true);
+    local.setUint32(22, data.length, true);
+    local.setUint16(26, name.length, true);
+    chunks.push(new Uint8Array(local.buffer), name, data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true);
+    cen.setUint16(4, 20, true);
+    cen.setUint16(6, 20, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, data.length, true);
+    cen.setUint32(24, data.length, true);
+    cen.setUint16(28, name.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const centralSize = central.reduce((n, c) => n + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+function downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
 function renderNewBot() {
   const preTpl = hashParams().get('tpl');
   const chips = BOT_TEMPLATES.map((t, idx) => `<button type="button" class="tpl-chip ${String(idx) === preTpl ? 'active' : ''}" data-idx="${idx}">${esc(t.name)}</button>`).join('');
@@ -1015,7 +1077,7 @@ function renderNewBot() {
       <div>
         <div class="eyebrow">AI ARCHITECT WIZARD</div>
         <h2>Build & launch a smart bot</h2>
-        <p class="muted" style="margin-top:6px">AI checks if your bot needs an external API key, recommends where to get it, and deploys 24/7 or for a fixed time.</p>
+        <p class="muted" style="margin-top:6px">Qwen Coder writes a professional bot in Python (Termux), Java, or JavaScript. AI checks if an API key is needed, asks for your bot token, and can add force-subscribe.</p>
       </div>
       <div class="badge ok" id="credits-badge" style="font-size:12px;padding:6px 12px">
         💎 ${userCredits} Credits · ${2 - chatImageCount}/2 Chat/Img · ${1 - powerfulCount}/1 Powerful
@@ -1030,6 +1092,24 @@ function renderNewBot() {
           <label>Choose a template <span class="muted">(optional)</span></label>
           <div class="tpl-grid" id="tpl-grid">${chips}</div>
           <textarea id="n-brief" rows="3" maxlength="1000" placeholder="e.g. YouTube & Instagram video downloader bot with MP4/MP3 options...">${esc(initialBrief)}</textarea>
+        </div>
+        <div class="field">
+          <label>Bot language</label>
+          <div class="form-row" style="margin-top:6px;flex-wrap:wrap">
+            <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:500"><input type="radio" name="bot_language" value="python" checked style="width:auto" /> 🐍 Python · Termux (recommended)</label>
+            <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:500"><input type="radio" name="bot_language" value="java" style="width:auto" /> ☕ Java · Termux</label>
+            <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:500"><input type="radio" name="bot_language" value="javascript" style="width:auto" /> ⚡ JavaScript · BotForge 24/7 hosting</label>
+          </div>
+          <div class="hint" id="language-hint">Python/Java bots are downloaded as a full project (code + requirements + README) and run by you in Termux/VPS. JavaScript bots are hosted on BotForge 24/7 or fixed-time.</div>
+        </div>
+        <div class="field">
+          <label style="display:flex;gap:10px;align-items:center;cursor:pointer">
+            <input id="n-force-sub" type="checkbox" style="width:auto" /> 🔒 Force-subscribe — users must join my channel first
+          </label>
+          <div id="force-sub-wrap" hidden style="margin-top:10px">
+            <input id="n-force-channel" type="text" autocomplete="off" spellcheck="false" placeholder="https://t.me/yourchannel or @yourchannel" />
+            <div class="hint">Public channel link. Make your bot an <b>admin</b> in that channel so it can check members. Users get a Join button + “✅ Joined / Check again”.</div>
+          </div>
         </div>
         <div class="msg-error" id="s1-error" role="alert"></div>
         <button class="btn btn-white" id="btn-analyze" type="button">✦ Analyze with AI Architect →</button>
@@ -1068,7 +1148,12 @@ function renderNewBot() {
           <button class="btn btn-glass" id="btn-generate" type="button">✦ Generate bot code</button>
           <div class="hint" id="generate-status">Costs 10 credits + 1 per 1,000 output tokens. Generated code is safety-scanned before deploy.</div>
           <div id="code-wrap" hidden style="margin-top:12px">
+            <div id="file-tabs" class="form-row" style="flex-wrap:wrap;margin-bottom:8px"></div>
             <div class="code code-preview" id="generated-code"></div>
+            <div class="form-row" style="margin-top:8px">
+              <button class="btn btn-white btn-sm" id="btn-download-zip" type="button">⬇ Download project ZIP</button>
+              <button class="btn btn-glass btn-sm" id="btn-download-file" type="button">Download this file</button>
+            </div>
             <div class="hint" id="missing-inputs"></div>
           </div>
         </div>
@@ -1082,9 +1167,9 @@ function renderNewBot() {
 
       <!-- STEP 3: 24/7 vs Time Period + Telegram Token -->
       <form id="new-form" hidden>
-        <div class="eyebrow">STEP 3 OF 3 · DEPLOYMENT & TOKEN</div>
+        <div class="eyebrow" id="step3-title">STEP 3 OF 3 · DEPLOYMENT & TOKEN</div><div class="hint" id="step3-note" style="margin-bottom:12px"></div>
 
-        <div class="field">
+        <div class="field" id="live-mode-wrap">
           <label>Do you want to make your bot 24/7 live?</label>
           <div class="form-row" style="margin-top:6px">
             <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:500">
@@ -1108,7 +1193,7 @@ function renderNewBot() {
         <div class="field">
           <label for="n-token">Telegram Bot Token</label>
           <input id="n-token" type="password" autocomplete="off" spellcheck="false" placeholder="123456789:AAH..." required />
-          <div class="hint">Message <b>@BotFather</b> on Telegram → send <code>/newbot</code> → paste token here.</div>
+          <div class="hint" id="token-hint">Message <b>@BotFather</b> on Telegram → send <code>/newbot</code> → copy the token → paste it here. Never share this token with anyone else.</div>
         </div>
 
         <div class="msg-error" id="n-error" role="alert"></div>
@@ -1121,6 +1206,15 @@ function renderNewBot() {
 
   let buildId = null;
   let analysis = null;
+  let generatedFiles = [];
+  let activeFile = 0;
+  const selectedLanguage = () => document.querySelector('input[name="bot_language"]:checked')?.value || 'python';
+  const buildPayload = () => ({
+    language: selectedLanguage(),
+    force_subscribe: $('#n-force-sub').checked,
+    force_sub_channel: $('#n-force-sub').checked ? $('#n-force-channel').value.trim() : undefined,
+  });
+  $('#n-force-sub').onchange = () => { $('#force-sub-wrap').hidden = !$('#n-force-sub').checked; };
 
   document.querySelectorAll('.tpl-chip').forEach((chip) => {
     chip.onclick = () => {
@@ -1135,13 +1229,14 @@ function renderNewBot() {
     const err = $('#s1-error');
     err.textContent = '';
     if (!idea) { err.textContent = 'Please describe what type of bot you want.'; return; }
+    if ($('#n-force-sub').checked && !$('#n-force-channel').value.trim()) { err.textContent = 'Force-subscribe is ON — add your channel link, e.g. https://t.me/yourchannel'; return; }
 
     const btn = $('#btn-analyze');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span> Thinking…';
 
     try {
-      const data = await api('/api/automation/analyze', { method: 'POST', body: { idea } });
+      const data = await api('/api/automation/analyze', { method: 'POST', body: { idea, ...buildPayload() } });
       buildId = data.build_id;
       analysis = data.analysis || {};
       const a = analysis;
@@ -1195,9 +1290,22 @@ function renderNewBot() {
     if (!buildId) { status.textContent = 'Analyze your idea first.'; return; }
     const btn = $('#btn-generate'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Coding agent working…';
     try {
-      const data = await api('/api/automation/generate', { method: 'POST', body: { build_id: buildId } });
+      const data = await api('/api/automation/generate', { method: 'POST', body: { build_id: buildId, ...buildPayload() } });
       $('#code-wrap').hidden = false;
-      $('#generated-code').textContent = data.code || '';
+      generatedFiles = (data.files && data.files.length) ? data.files : [{ path: 'bot.py', content: data.code || '' }];
+      activeFile = 0;
+      const renderTabs = () => {
+        $('#file-tabs').innerHTML = generatedFiles.map((f, i) =>
+          `<button type="button" class="btn btn-sm ${i === activeFile ? 'btn-white' : 'btn-glass'}" data-file="${i}">${esc(f.path)}</button>`).join('');
+        $('#generated-code').textContent = generatedFiles[activeFile]?.content || '';
+        document.querySelectorAll('[data-file]').forEach((b) => { b.onclick = () => { activeFile = Number(b.dataset.file); renderTabs(); }; });
+      };
+      renderTabs();
+      $('#btn-download-zip').onclick = () => downloadBlob(makeZipBlob(generatedFiles), 'botforge-bot.zip');
+      $('#btn-download-file').onclick = () => {
+        const f = generatedFiles[activeFile];
+        if (f) downloadBlob(new Blob([f.content], { type: 'text/plain' }), f.path.split('/').pop());
+      };
       $('#missing-inputs').textContent = data.scan && !data.scan.ok
         ? '⚠️ Safety scan blocked this code: ' + data.scan.findings.map((f) => f.message).join('; ')
         : '✓ Safety scan passed (' + data.model + '). Still needed: ' + (data.missing_inputs || []).join(', ');
@@ -1221,6 +1329,16 @@ function renderNewBot() {
         toast('API key saved securely (encrypted)');
       } catch (ex) { err.textContent = ex.message; return; }
     }
+    const lang = selectedLanguage();
+    const isHosted = lang === 'javascript';
+    $('#step3-title').textContent = isHosted ? 'STEP 3 OF 3 · DEPLOYMENT & BOT TOKEN' : 'STEP 3 OF 3 · BOT TOKEN & DOWNLOAD';
+    $('#step3-note').textContent = isHosted
+      ? 'JavaScript bot will be hosted on BotForge (24/7 or fixed-time). Paste your Telegram bot token to go live.'
+      : (lang === 'python' ? 'Python' : 'Java') + ' bot runs in your Termux/VPS — BotForge cannot host it. Paste your bot token to verify it, download the ZIP, and run it with the steps in README.md. No daily hosting credits.';
+    $('#live-mode-wrap').hidden = !isHosted;
+    $('#duration-wrap').hidden = true;
+    $('#n-token').required = isHosted;
+    $('#n-submit').textContent = isHosted ? 'Create and go live →' : 'Verify token & get download →';
     $('#arch-step-2').hidden = true; $('#new-form').hidden = false;
   };
   $('#btn-back-2').onclick = () => { $('#new-form').hidden = true; $('#arch-step-2').hidden = false; };
@@ -1236,7 +1354,8 @@ function renderNewBot() {
     const err = $('#n-error');
     err.textContent = '';
     const tokenValue = $('#n-token').value.trim();
-    if (!tokenValue) return (err.textContent = 'Paste your Telegram bot token.');
+    const lang = selectedLanguage();
+    if (!tokenValue && lang === 'javascript') return (err.textContent = 'Paste your Telegram bot token.');
 
     const isTemp = document.querySelector('input[name="live_mode"]:checked')?.value === 'temp';
     const duration_hours = isTemp ? Number($('#n-duration').value) : null;
@@ -1254,6 +1373,7 @@ function renderNewBot() {
               token: tokenValue,
               mode: isTemp ? 'fixed' : 'always_on',
               days: isTemp ? Math.max(1, Math.round(duration_hours / 24)) : 30,
+              ...buildPayload(),
             },
           })
         : await api('/api/bots/quick', {
@@ -1268,6 +1388,16 @@ function renderNewBot() {
           });
       if (data.credits !== undefined) userCredits = data.credits;
       $('#n-token').value = '';
+      if (data.hosting === 'termux_download') {
+        if (data.files && data.files.length) generatedFiles = data.files;
+        if (generatedFiles.length) downloadBlob(makeZipBlob(generatedFiles), 'botforge-bot.zip');
+        toast('Project ZIP downloaded — run it in Termux!');
+        err.style.color = '#5eead4';
+        err.textContent = (data.bot && data.bot.username ? '✓ Token verified for @' + data.bot.username + '. ' : '') + (data.instructions || []).join(' ');
+        btn.disabled = false;
+        btn.textContent = 'Verify token & get download →';
+        return;
+      }
       bots.unshift(data.bot);
       toast('Your bot is live on Telegram!');
       location.hash = '#/app/bot/' + data.bot.id;
@@ -1319,7 +1449,8 @@ function renderBot(bot) {
             <div class="field"><label for="e-greeting">Greeting</label><input id="e-greeting" maxlength="300" value="${esc(bot.greeting || '')}" /></div>
             <div class="field"><label for="e-model">Model</label>
               <select id="e-model">
-                <option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">Llama 3.3 70B · Fast & Smart</option>
+                <option value="@cf/qwen/qwen2.5-coder-32b-instruct">Qwen2.5 Coder 32B · Coding Pro</option>
+                <option value="@cf/mistralai/mistral-small-3.1-24b-instruct">Mistral Small 3.1 · Fast & Smart</option>
                 <option value="@cf/meta/llama-4-scout-17b-16e-instruct">Llama 4 Scout 17B · Next-Gen</option>
               </select></div>
             <div class="field"><label for="e-public" style="display:flex;gap:10px;align-items:center;cursor:pointer">
